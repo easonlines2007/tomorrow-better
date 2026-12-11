@@ -1,0 +1,62 @@
+.check-in { max-width: 720px; margin-inline: auto; }
+.diary-form { container-type: inline-size; }
+.check-in-heading { margin-top: 12px; }
+.check-in h1 { font-size: clamp(2.35rem, 5vw, 3.8rem); margin-block: 8px; }
+.diary-date, .diary-locked p { color: #515c51; line-height: 1.45; }
+.diary-date { font-size: .9rem; margin-bottom: 10px; }
+.diary-fields, .diary-question { min-width: 0; margin: 0; padding: 0; border: 0; }
+.diary-question { padding: 6px 0; }
+.question-heading, .fatigue-range { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.question-heading { min-height: 29px; }
+.question-heading strong { font-size: 1rem; }
+.question-heading small, .fatigue-range { font-size: .77rem; color: #596552; }
+.omit-answer {
+  flex-shrink: 0;
+  border: 0; background: transparent; padding: 3px 4px; color: #37583f; font: inherit;
+  font-size: .82rem; text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+}
+.diary-choices { display: grid; gap: 5px; }
+.symptom-choices { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.scale-choices { grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; }
+.diary-choice { position: relative; display: flex; min-width: 0; }
+.diary-choice input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.diary-choice span {
+  width: 100%; min-height: 44px; padding: 5px 3px; display: grid; place-items: center; text-align: center;
+  border: 1px solid #bdc5b5; border-radius: 8px; background: #fffef9; color: var(--ink);
+  font-size: .92rem; font-weight: 600; line-height: 1.2; overflow-wrap: anywhere;
+}
+.diary-choice input:checked + span { background: #204b3c; border-color: #204b3c; color: white; }
+.diary-choice input:focus-visible + span, .check-in button:focus-visible { outline: 3px solid #496f42; outline-offset: 2px; }
+.fatigue-range { margin-top: 2px; }
+.diary-action {
+  margin-top: 9px; min-height: 44px; padding: 9px 20px; border: 1px solid #204b3c; border-radius: 9px;
+  color: #fff; background: #204b3c; font: 650 1rem/1.35 'DM Sans Variable', system-ui, sans-serif; cursor: pointer;
+}
+.diary-action:is(:disabled, [aria-disabled="true"]) { opacity: .7; cursor: wait; }
+.diary-error { color: #80392d; margin-block: 12px 0; }
+.diary-status { margin-top: 6px; color: #355743; font-size: .92rem; }
+.diary-receipt { scroll-margin-bottom: max(12px, env(safe-area-inset-bottom)); }
+.diary-locked { margin-top: 16px; }
+
+@media (max-width: 719px) {
+  .diary-action { width: 100%; }
+}
+@media (min-width: 720px) {
+  .diary-question { padding-block: 10px; }
+  .diary-choice span { min-height: 44px; }
+  .symptom-choices { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}
+@container (max-width: 34em) {
+  .symptom-choices { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@container (max-width: 17em) {
+  .symptom-choices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .scale-choices:not(.numeric-choices) { grid-auto-flow: row; }
+}
+@container (max-width: 11.5em) {
+  .symptom-choices { grid-template-columns: 1fr; }
+  .question-heading { flex-direction: column; align-items: start; gap: 0; margin-bottom: 6px; }
+}
+@media (forced-colors: active) {
+  .diary-choice input:checked + span { outline: 2px solid Highlight; outline-offset: -3px; }
+}

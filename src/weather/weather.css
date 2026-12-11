@@ -1,0 +1,14 @@
+.weather-card { margin-top: 22px; padding: clamp(18px, 3vw, 30px); border: 1px solid var(--line); border-radius: 14px; background: #fffef9; }
+.weather-card h2 { margin-bottom: 8px; }
+.weather-source { color: #3d654a; font-weight: 650; }
+.weather-measures { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; padding-block: 14px; border-block: 1px solid var(--line); margin: 16px 0 10px; }
+.weather-measures dt, .weather-caption, .weather-times { color: #515c51; font-size: .85rem; }
+.weather-measures dd { margin: 3px 0 0; font: 1.6rem/1.2 var(--serif); }
+.weather-measures small { font: .9rem/1.2 'DM Sans Variable', system-ui, sans-serif; }
+.weather-times { margin-top: 10px; line-height: 1.55; }
+.weather-card button, .weather-card select { min-height: 44px; border: 1px solid #adbaa6; border-radius: 9px; padding: 6px 12px; background: #f6f8ed; color: var(--ink); font: inherit; }
+.weather-city, .weather-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin: 14px 0; }
+.weather-actions { margin: 12px 0 0; }
+.weather-actions a { color: #355743; font-size: .86rem; text-underline-offset: 3px; }
+.weather-message { margin: 6px 0; color: #66472f; }
+@media (min-width: 720px) { .weather-measures { grid-template-columns: repeat(4, minmax(0, 1fr)); } }

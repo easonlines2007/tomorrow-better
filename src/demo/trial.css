@@ -1,0 +1,23 @@
+.trial-card { max-width: 540px; margin-inline: auto; }
+.trial-card h1 { font-size: clamp(2.3rem, 6vw, 3.8rem); }
+.trial-card h1 em { display: inline; }
+.trial-card h1:focus-visible { outline: 2px solid #637d48; outline-offset: 4px; border-radius: 2px; }
+.trial-card p, .trial-result p { line-height: 1.45; }
+.trial-card dl, .trial-result {
+  border: 1px solid var(--line);
+  background: #fffef9;
+  border-radius: 12px;
+  padding: 3px 15px;
+}
+.trial-card dl div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; padding-block: 9px; }
+.trial-card dl div + div { border-top: 1px solid var(--line); }
+.trial-card dd { margin: 0; font-weight: 700; }
+.trial-note, .trial-result p + p { font-size: .9rem; margin-top: 8px; color: #515c51; }
+.trial-card [role=alert] { color: #80392d; margin-block: 12px; }
+.trial-card .diary-action { display: block; margin-block: 16px 6px; }
+.trial-result { padding: 14px; margin-block: 10px; background: #eff2e7; }
+.trial-result strong { font-variant-numeric: tabular-nums; font-size: 1.2rem; }
+.trial-card dl { container-type: inline-size; }
+@container (max-width: 14em) {
+  .trial-card dl div { grid-template-columns: 1fr; gap: 3px; }
+}
