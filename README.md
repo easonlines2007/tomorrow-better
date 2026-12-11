@@ -1,5 +1,7 @@
 # Demà, millor｜四人团队参赛计划
 
+中文 · [Español](README.es.md)
+
 提前开发时，从[分对话开发路线图](docs/BUILD_PLAN.md)开始。每次对话只实现其中一个模块，接手进度看[开发日志](docs/BUILD_LOG.md)，代码与验收约定见[仓库开发说明](AGENTS.md)。下文的日程用于参赛准备。
 
 本机启动、合成场景重置、回测及三分钟复演见[交付与复演手册](docs/DEMO.md)。
