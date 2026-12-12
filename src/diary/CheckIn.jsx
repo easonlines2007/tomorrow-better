@@ -130,16 +130,21 @@ function DiaryForm({ profile, onSaved, onReload, onReceipt, feedback }) {
 
   // Suggestions only fill the form; nothing is stored until the patient saves.
   // With onlyEmpty (the slower on-device model) answers already there stay.
-  function suggest({ answers: proposed, evidence }, transcript, { onlyEmpty = false } = {}) {
+  function suggest({ answers: proposed, evidence }, transcript, { onlyEmpty = false, fromInterview = false } = {}) {
     const current = answersRef.current
     const fields = Object.keys(proposed).filter(field => !onlyEmpty || current[field] === null)
     if (!fields.length) return 0
     const picked = Object.fromEntries(fields.map(field => [field, proposed[field]]))
     // Remembered so that, after saving, the assistant can learn from the patient's corrections.
-    assisted.current = {
-      transcript,
-      before: assisted.current?.before ?? current,
-      suggested: { ...assisted.current?.suggested, ...picked },
+    // Short interview replies ("3") teach nothing, but count as the assistant's, not the patient's.
+    if (fromInterview) {
+      if (assisted.current) assisted.current = { ...assisted.current, suggested: { ...assisted.current.suggested, ...picked } }
+    } else {
+      assisted.current = {
+        transcript,
+        before: assisted.current?.before ?? current,
+        suggested: { ...assisted.current?.suggested, ...picked },
+      }
     }
     answersRef.current = { ...current, ...picked }
     setAnswers(previous => ({ ...previous, ...picked }))

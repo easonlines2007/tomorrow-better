@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { suggestFromText, suggestionFromReading } from './suggestions.js'
-import { assembleTranscript } from './speech.js'
+import { assembleTranscript, listenOnce, speak } from './speech.js'
+import { answerSuggestion, INTERVIEW_FIELDS, parseAnswer, questionsFor } from './interview.js'
 import { forgetPhrasebook, loadPhrasebook } from './phrasebookStore.js'
 import { askModel, deleteModel, loadModel, modelDownloaded, modelForDevice } from './localModel.js'
 
@@ -23,13 +24,72 @@ export default function VoiceAssistant({ personId, onSuggest, disabled, bookVers
   const [book, setBook] = useState(null)
   const [model, setModel] = useState({ id: null, state: 'checking', progress: 0 })
   const [modelMessage, setModelMessage] = useState('')
+  const [asking, setAsking] = useState(null)
   const recognition = useRef(null)
+  const interview = useRef(null)
   const mounted = useRef(true)
 
   useEffect(() => () => {
     mounted.current = false
     recognition.current?.abort()
+    stopInterview()
   }, [])
+
+  // Asks each question aloud, listens for a short reply and fills the answer.
+  // An unclear reply is asked once more; then the question is left for the patient.
+  async function startInterview() {
+    const session = { stopped: false, recognition: null }
+    interview.current = session
+    const script = questionsFor(language)
+    let filled = 0
+    setMessage('')
+    setPhase('interview')
+    try {
+      for (const [index, field] of INTERVIEW_FIELDS.entries()) {
+        for (let attempt = 0; attempt < 2; attempt++) {
+          setAsking({ index, question: script[field], heard: '' })
+          // The first question is spoken straight from the tap, as mobile browsers require.
+          await speak(attempt ? `${script.retry} ${script[field]}` : script[field], language)
+          if (session.stopped) return
+          const reply = await listenOnce(Recognition, language, session,
+            heard => { if (mounted.current) setAsking(previous => previous && { ...previous, heard }) })
+          if (session.stopped) return
+          const result = parseAnswer(field, reply)
+          if (!result) continue
+          if (!result.skip) filled += onSuggest(answerSuggestion(field, result.value, reply), reply, { fromInterview: true })
+          break
+        }
+      }
+      if (mounted.current) setMessage(filled
+        ? `He omplert ${answersText(filled)}. Revisa les marcades i prem «Desa el registre».`
+        : 'No he pogut omplir cap resposta. Pots respondre a mà.')
+      await speak(script.done, language)
+    } catch (cause) {
+      if (mounted.current) setMessage(cause?.name === 'NotAllowedError'
+        ? 'Cal permetre el micròfon al navegador per respondre les preguntes.'
+        : 'Les preguntes s’han aturat. Pots continuar a mà.')
+    } finally {
+      if (interview.current === session) interview.current = null
+      if (mounted.current) {
+        setAsking(null)
+        setPhase(previous => previous === 'interview' ? (transcript ? 'review' : 'idle') : previous)
+      }
+    }
+  }
+
+  function stopInterview() {
+    const session = interview.current
+    if (!session) return
+    session.stopped = true
+    globalThis.speechSynthesis?.cancel()
+    session.recognition?.abort()
+    interview.current = null
+    if (mounted.current) {
+      setAsking(null)
+      setPhase(transcript ? 'review' : 'idle')
+      setMessage('Has aturat les preguntes. Les respostes omplertes es mantenen.')
+    }
+  }
 
   useEffect(() => {
     let active = true
@@ -148,22 +208,34 @@ export default function VoiceAssistant({ personId, onSuggest, disabled, bookVers
   return (
     <section className="voice-notes voice-assistant" aria-labelledby="assistant-title">
       <h2 id="assistant-title">Assistent de veu</h2>
-      <p>Explica com et trobes avui: símptomes, cansament, com has dormit, l’estrès i l’activitat. Proposaré les respostes i tu les revises. El text es llegeix en aquest dispositiu.</p>
+      <p>Et puc fer les preguntes una a una en veu alta, o pots explicar com et trobes tot de cop. Proposaré les respostes i tu les revises. El que dius es llegeix en aquest dispositiu.</p>
       {Recognition && <div className="assistant-language">
         <label htmlFor="assistant-language">Idioma</label>
-        <select id="assistant-language" value={language} disabled={phase === 'listening' || busy}
+        <select id="assistant-language" value={language} disabled={phase === 'listening' || phase === 'interview' || busy}
           onChange={event => setLanguage(event.target.value)}>
           {languages.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>
       </div>}
-      {phase === 'listening'
+      {phase === 'interview' ? <div className="assistant-interview" aria-live="polite">
+          <p className="assistant-step">Pregunta {(asking?.index ?? 0) + 1} de {INTERVIEW_FIELDS.length}</p>
+          <p className="assistant-question" lang={language}>{asking?.question}</p>
+          <p className="assistant-transcript">{asking?.heard ? `«${asking.heard}»` : 'Escolta la pregunta i respon en veu alta.'}</p>
+          <button type="button" className="diary-action voice-record recording" onClick={stopInterview}>Atura les preguntes</button>
+        </div>
+        : phase === 'listening'
         ? <button type="button" className="diary-action voice-record recording" onClick={() => recognition.current?.stop()}>
             He acabat de parlar
           </button>
-        : Recognition && <button type="button" className="diary-action voice-record" aria-disabled={busy}
-            onClick={() => { if (!busy) listen() }}>
-            {transcript ? 'Torna a parlar' : 'Parla i omple el registre'}
-          </button>}
+        : Recognition && <>
+            <button type="button" className="diary-action voice-record" aria-disabled={busy}
+              onClick={() => { if (!busy) startInterview() }}>
+              Fes-me les preguntes una a una
+            </button>
+            <button type="button" className="diary-action assistant-free" aria-disabled={busy}
+              onClick={() => { if (!busy) listen() }}>
+              {transcript ? 'Torna a parlar lliurement' : 'O explica-ho tot de cop'}
+            </button>
+          </>}
       {phase === 'listening' && <p aria-live="polite" className="assistant-transcript">{transcript || 'T’escolto…'}</p>}
       {(phase === 'review' || phase === 'thinking') && <>
         <label htmlFor="assistant-text" className="assistant-text-label">El que has dit (pots corregir-ho)</label>
