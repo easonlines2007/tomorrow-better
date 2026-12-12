@@ -48,7 +48,7 @@ test('nothing is learnt when it is unclear which words meant which answer', () =
 
 test('Chinese and English phrases are learnt too', () => {
   assert.equal(phraseKey('今天，我觉得'), null)
-  assert.equal(readCheckInText('我不觉得累').fatigue, null)
+  assert.equal(readCheckInText('我不觉得累').fatigue, '0')
   assert.equal(phraseKey('我觉得浑身不对劲'), '浑身不对劲')
   const book = learn(null, { transcript: '今天浑身不对劲', before: EMPTY, suggested: {}, saved: { ...EMPTY, fatigue: 3, symptoms: ['fatigue'] } })
   assert.deepEqual(book.entries, [{ phrase: '浑身不对劲', field: 'fatigue', value: 3 }])

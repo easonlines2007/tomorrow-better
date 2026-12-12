@@ -30,7 +30,7 @@ const CATALAN_SPANISH = {
     ['good', /dormit (molt )?(be|genial|de meravella|tota la nit)|dormido (muy )?(bien|genial|de maravilla|toda la noche)|he descansat|he descansado/],
   ],
   stress: [
-    ['low', /no (estic|estoy|em sento|me siento) (gens |nada )?(estressad|estresad|nervios|angoixad|agobiad)|sense estres|sin estres|tranquil|relaxad|relajad|calmad/],
+    ['low', /no (tinc|tengo|sento|siento) (gaire |mucho |massa |molt )?(d')?estres|no (estic|estoy|em sento|me siento) (gens |nada )?(estressad|estresad|nervios|angoixad|agobiad)|sense estres|sin estres|tranquil|relaxad|relajad|calmad/],
     ['moderate', /una mica (d'estres|estressad|nervios)|un poc (estressad|nervios)|algo (estresad|nervios)|un poco (de estres|estresad|nervios)/],
     ['high', /estres|estressad|estresad|angoixa|angoixad|ansiet|ansios|ansiedad|agobiad|nervios/],
   ],
@@ -50,7 +50,7 @@ const CATALAN_SPANISH = {
 
 const ENGLISH = {
   fatigue: [
-    ['1', /not (very|that|too|so) tired/],
+    ['1', /not (very|that|too|so) tired|(don't|do not|didn't) feel (very|that|too|so) tired/],
     ['0', /not (at all )?tired|(don't|do not) feel tired|full of energy|lots of energy|plenty of energy|energetic/],
     ['4', /exhausted|worn out|wiped out|drained|(can't|cannot|can not) (even )?(get up|move)|no energy|extremely tired|completely tired/],
     ['3', /very tired|really tired|so tired|quite tired|pretty tired|very fatigued|a lot of fatigue/],
@@ -64,7 +64,7 @@ const ENGLISH = {
     ['good', /slept (very |really )?(well|great|fine|good)|good night'?s? sleep|well rested|rested well/],
   ],
   stress: [
-    ['low', /not (at all )?(stressed|anxious|nervous|worried)|no stress|calm|relaxed|peaceful/],
+    ['low', /(don't|do not|didn't|did not) (feel|have) (much|a lot of|any|too much) stress|not (at all |very |that |too |so )?(stressed|anxious|nervous|worried)|no stress|calm|relaxed|peaceful/],
     ['moderate', /a (little|bit) (stressed|anxious|nervous|worried)|slightly (stressed|anxious|nervous|worried)|some stress/],
     ['high', /stress|anxious|anxiety|nervous|overwhelmed|worried/],
   ],
@@ -84,8 +84,8 @@ const ENGLISH = {
 
 const CHINESE = {
   fatigue: [
-    ['1', /不(是)?(太|很|怎么)累|没(那么|太)累/],
-    ['0', /不累|没有?累|一点(也|都)不累|精力充沛|很有精神|精神(很好|不错)/],
+    ['1', /(不|没有?)(是|感觉到?|觉得|感到)?(太|很|怎么|那么|特别)累/],
+    ['0', /(不|没有?)(感觉到?|觉得|感到)?累|一点(也|都)不累|精力充沛|很有精神|精神(很好|不错)/],
     ['4', /累死|累坏|累瘫|累得不行|筋疲力尽|精疲力尽|起不来|动不了|没有?力气|没劲|非常非常累|特别特别累/],
     ['3', /很累|非常累|特别累|好累|太累|挺累|蛮累|十分累|累得很|很疲劳|非常疲劳|很疲惫|非常疲惫/],
     ['1', /有点累|有一点累|有些累|有点疲劳|有点疲惫/],
@@ -93,11 +93,11 @@ const CHINESE = {
   ],
   sleep: [
     ['regular', /睡得(还)?(一般|还行|还可以|凑合)|睡眠一般/],
-    ['bad', /没睡好|没怎么睡|睡不着|失眠|睡得(很|非常|特别)?(差|不好|很少|不踏实)|一夜没睡|醒了(好)?(几|很多)次|老是醒/],
+    ['bad', /没有?睡(得)?(很|太|特别)?好|没怎么睡|睡不着|失眠|睡得(很|非常|特别)?(差|不好|很少|不踏实)|一夜没睡|醒了(好)?(几|很多)次|老是醒/],
     ['good', /睡得(很|非常|特别|挺)?(好|香|不错|踏实)|一觉到天亮|睡了个好觉|休息得很好/],
   ],
   stress: [
-    ['low', /不(紧张|焦虑|着急|担心)|没有?压力|压力不大|放松|平静|轻松/],
+    ['low', /(没有?|不)(感觉到?|觉得|感到)?有?(很大的?|太大的?|什么|多大的?|那么大的?|很多)?压力|压力(没|不)(那么|太|很|是很|算)?大|不(是)?(很|太)?(紧张|焦虑|着急|担心)|放松|平静|轻松/],
     ['moderate', /有点(压力|紧张|焦虑|烦|担心)|压力有点/],
     ['high', /压力(很|非常|特别|好)?大|焦虑|紧张|烦躁|崩溃|担心|压力/],
   ],
@@ -120,7 +120,10 @@ const rulesFor = field => LANGUAGES.flatMap(language => language[field])
 const SCALE_FIELDS = ['fatigue', 'sleep', 'stress', 'activity']
 
 const NEGATION = /\b(no|ni|tampoc|tampoco|sense|sin|gens|nada|mai|nunca|not|never|without|nothing)\b|n't\b/
-const CJK_NEGATION = /([不没无别]|不觉得|没觉得|不感觉|没感觉|不感到|没感到)$/
+// A Chinese negation reaches the keyword through a feeling verb and a degree
+// word: "没有感觉到很大的压力", "不觉得很累", "头不疼". It does not reach past
+// other words, so in "今天没出门很累" the 没 belongs to 出门.
+const CJK_NEGATION = /(不|没有?|无|别)(是|感觉到?|觉得|感到|认为)?有?(很|太|特别|非常|那么|怎么|有多|很大的?|太大的?|多大的?|那么大的?|什么)?$/
 const OWN_NEGATION = /^(no|not|sense|sin|never|didn't|did not|couldn't|could not|can't|cannot|can not|haven't|have not|don't|do not) |gens |nada |cap simptoma|ningun |^[不没无]/
 
 // Splitting at punctuation and "i / y / and / but / 但是" keeps a negation from
