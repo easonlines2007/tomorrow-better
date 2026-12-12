@@ -33,28 +33,70 @@ export function speak(text, language) {
   })
 }
 
-// Listens for one short reply. `session.recognition` lets the caller stop it.
-export function listenOnce(Recognition, language, session, onText = () => {}) {
+// Listens for one short reply and decides itself when the reply is over,
+// because Android Chrome can keep listening long after the patient stops:
+// - a reply that `isComplete` accepts ends after `settleMs` without new words
+//   (at once when the browser marks it final);
+// - any other words end after `silenceMs` without new words;
+// - nothing at all ends after `maxMs`.
+// `session.finish()` ends it now (the "He respost" button); `session.recognition`
+// lets the caller abort it.
+export function listenOnce(Recognition, language, session, onText = () => {}, {
+  isComplete = () => false, settleMs = 700, silenceMs = 1500, maxMs = 10000, stopGraceMs = 1500,
+} = {}) {
   return new Promise((resolve, reject) => {
     const listener = new Recognition()
     listener.lang = language
     listener.continuous = false
     listener.interimResults = true
     let heard = ''
+    let settled = false
+    let quiet = null
+    let grace = null
+    const deadline = setTimeout(() => finish(), maxMs)
+
+    function end() {
+      if (settled) return
+      settled = true
+      clearTimeout(quiet)
+      clearTimeout(grace)
+      clearTimeout(deadline)
+      if (session.recognition === listener) session.recognition = null
+      if (session.finish === finish) session.finish = null
+      resolve(heard)
+    }
+    function finish() {
+      if (settled) return
+      clearTimeout(quiet)
+      try { listener.stop() } catch {}
+      // Some browsers never report the end after stop(): do not wait for ever.
+      grace ??= setTimeout(() => { try { listener.abort() } catch {} end() }, stopGraceMs)
+    }
+
     listener.onresult = event => {
       heard = assembleTranscript(event.results)
       onText(heard)
+      clearTimeout(quiet)
+      const final = Array.from(event.results).every(result => result.isFinal)
+      if (isComplete(heard)) {
+        if (final) finish()
+        else quiet = setTimeout(finish, settleMs)
+      } else if (heard) {
+        quiet = setTimeout(finish, silenceMs)
+      }
     }
     listener.onerror = event => {
       if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+        settled = true
+        clearTimeout(quiet)
+        clearTimeout(grace)
+        clearTimeout(deadline)
         reject(new DOMException('The microphone is not allowed.', 'NotAllowedError'))
       }
     }
-    listener.onend = () => {
-      session.recognition = null
-      resolve(heard)
-    }
+    listener.onend = end
     session.recognition = listener
+    session.finish = finish
     listener.start()
   })
 }

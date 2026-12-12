@@ -51,8 +51,11 @@ export default function VoiceAssistant({ personId, onSuggest, disabled, bookVers
           // The first question is spoken straight from the tap, as mobile browsers require.
           await speak(attempt ? `${script.retry} ${script[field]}` : script[field], language)
           if (session.stopped) return
+          if (mounted.current) setAsking(previous => previous && { ...previous, listening: true })
           const reply = await listenOnce(Recognition, language, session,
-            heard => { if (mounted.current) setAsking(previous => previous && { ...previous, heard }) })
+            heard => { if (mounted.current) setAsking(previous => previous && { ...previous, heard }) },
+            // Moves on as soon as a usable answer has been said, without waiting for the browser.
+            { isComplete: text => parseAnswer(field, text) !== null })
           if (session.stopped) return
           const result = parseAnswer(field, reply)
           if (!result) continue
@@ -219,8 +222,10 @@ export default function VoiceAssistant({ personId, onSuggest, disabled, bookVers
       {phase === 'interview' ? <div className="assistant-interview" aria-live="polite">
           <p className="assistant-step">Pregunta {(asking?.index ?? 0) + 1} de {INTERVIEW_FIELDS.length}</p>
           <p className="assistant-question" lang={language}>{asking?.question}</p>
-          <p className="assistant-transcript">{asking?.heard ? `«${asking.heard}»` : 'Escolta la pregunta i respon en veu alta.'}</p>
-          <button type="button" className="diary-action voice-record recording" onClick={stopInterview}>Atura les preguntes</button>
+          <p className="assistant-transcript">{asking?.heard ? `«${asking.heard}»` : asking?.listening ? 'T’escolto…' : 'Escolta la pregunta…'}</p>
+          <button type="button" className="diary-action voice-record" aria-disabled={!asking?.listening}
+            onClick={() => interview.current?.finish?.()}>He respost</button>
+          <button type="button" className="diary-action assistant-free" onClick={stopInterview}>Atura les preguntes</button>
         </div>
         : phase === 'listening'
         ? <button type="button" className="diary-action voice-record recording" onClick={() => recognition.current?.stop()}>
