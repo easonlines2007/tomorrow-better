@@ -24,6 +24,7 @@ export function resetDemo(personId) {
     await removePersonRows(store.transaction, 'diaryDays', personId)
     await removePersonRows(store.transaction, 'weatherHours', personId)
     await removePersonRows(store.transaction, 'profileData', personId)
+    await removePersonRows(store.transaction, 'voiceNotes', personId)
     profile.demo.clock = DEMO_TIME
     profile.demo.generation++
     profile.demo.diaryInitialized = false
@@ -31,7 +32,7 @@ export function resetDemo(personId) {
     if (isConsentGranted(profile, 'diary')) initializeDemoDiary(profile, store.transaction)
     store.put(profile)
     return personId
-  }, ['diaryDays', 'weatherHours', 'profileData'])
+  }, ['diaryDays', 'weatherHours', 'profileData', 'voiceNotes'])
 }
 
 export async function prepareCheckInTrial() {

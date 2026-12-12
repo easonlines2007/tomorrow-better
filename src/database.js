@@ -2,7 +2,7 @@
 export const trialMode = new URLSearchParams(globalThis.location?.search).get('prova') === '1'
 const databaseName = trialMode ? 'dema-millor-prova' : 'dema-millor'
 export const profileChannel = databaseName + '-profiles'
-const databaseVersion = 5
+const databaseVersion = 6
 export const selectionKey = 'activePersonId'
 
 function openDatabase() {
@@ -34,6 +34,12 @@ function openDatabase() {
       if (oldVersion < 5) {
         const data = request.result.createObjectStore('profileData', { keyPath: ['personId', 'area'] })
         data.createIndex('byPerson', 'personId')
+      }
+      if (oldVersion < 6) {
+        // Audio stays in its own store so diary reads, research exports and
+        // backtests never load recordings they do not use.
+        const notes = request.result.createObjectStore('voiceNotes', { keyPath: ['personId', 'localDay', 'recordedAt'] })
+        notes.createIndex('byPerson', 'personId')
       }
     }
     request.onerror = () => reject(request.error)

@@ -109,8 +109,9 @@ export function clearProfile(personId) {
     await removePersonRows(profileStore.transaction, 'diaryDays', personId)
     await removePersonRows(profileStore.transaction, 'weatherHours', personId)
     await removePersonRows(profileStore.transaction, 'profileData', personId)
+    await removePersonRows(profileStore.transaction, 'voiceNotes', personId)
     profileStore.delete(personId)
     profiles.splice(profiles.indexOf(profile), 1)
     return null
-  }, ['diaryDays', 'weatherHours', 'profileData'])
+  }, ['diaryDays', 'weatherHours', 'profileData', 'voiceNotes'])
 }

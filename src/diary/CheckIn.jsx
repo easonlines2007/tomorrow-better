@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { madridCalendarDay, profileInstant } from '../calendar.js'
 import { EMPTY_ANSWERS, SCALES, SYMPTOMS } from './answers.js'
 import { getDiaryDay, saveDiaryDay } from './diaryStore.js'
+import VoiceNotes from './VoiceNotes.jsx'
 import './checkIn.css'
 
 const timeFormat = new Intl.DateTimeFormat('ca-ES', { timeZone: 'Europe/Madrid', timeStyle: 'short' })
@@ -152,6 +153,7 @@ function DiaryForm({ profile, onSaved, onReload, onReceipt, feedback }) {
   return (
     <form className="diary-form" onSubmit={save}>
       <p className="diary-date"><time dateTime={day}>{dayFormat.format(new Date(day + 'T12:00:00Z'))}</time> · Pots ometre qualsevol resposta.</p>
+      <VoiceNotes profile={profile} day={day} />
       <fieldset className="diary-fields" disabled={phase !== 'ready'} aria-label="Respostes d’avui">
         <Question field="symptoms" title="Símptomes" value={answers.symptoms} onOmit={() => answer('symptoms', null)}>
           <div className="diary-choices symptom-choices">

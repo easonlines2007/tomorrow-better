@@ -87,6 +87,10 @@ export default function Clinic({ profile, today }) {
       <h2>Resum per a la visita</h2>
       <p>Demo sintètica · {current.firstDay} – {current.through}</p>
       {current.history && <JournalSummary data={current.history} length={length} />}
+      {current.voiceNoteDays?.length > 0 && <section><h3>Notes de veu</h3>
+        <p>Dies amb nota de veu · {current.voiceNoteDays.map(day => day.slice(5).split('-').reverse().join('/')).join(', ')}.
+          L’àudio es pot escoltar al mòbil durant la visita.</p>
+      </section>}
       {current.prediction && <section><h3>Previsió de fatiga</h3>
         <p>{current.prediction.targetDay} · {predictionDirections[current.prediction.direction] ?? 'Dades insuficients'} · {current.prediction.validPairCount} parelles de dies</p>
       </section>}

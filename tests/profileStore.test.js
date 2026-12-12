@@ -34,7 +34,8 @@ test('upgrading v1 keeps both profiles and remembers the selection on reopening'
 
   assert.deepEqual(await loadProfiles(), { profiles: [first, second], activePersonId: first.personId })
   const upgraded = await requestResult(indexedDB.open('dema-millor'))
-  assert.equal(upgraded.version, 5)
+  assert.equal(upgraded.version, 6)
+  assert.ok(upgraded.objectStoreNames.contains('voiceNotes'))
   const settings = upgraded.transaction('settings').objectStore('settings')
   assert.equal(await requestResult(settings.get('activePersonId')), first.personId)
   upgraded.close()
