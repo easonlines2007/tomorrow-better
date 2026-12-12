@@ -16,3 +16,12 @@ export function summarizeHistory(records, today, length) {
     fatigueCount: rows.filter(row => row.answers?.fatigue != null).length,
   }
 }
+
+// A seven-day goal. An unfinished day can still extend yesterday’s run.
+export function weeklyStreak(rows) {
+  let index = rows.length - 1
+  if (!rows[index]?.answers) index--
+  let days = 0
+  while (days < 7 && rows[index - days]?.answers) days++
+  return days
+}

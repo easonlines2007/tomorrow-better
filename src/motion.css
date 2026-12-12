@@ -12,7 +12,17 @@
   .tabs a { transition: color var(--press), background-color var(--press); }
   .tabs a svg, .tabs a span { transition: transform var(--press); }
   .tabs a:active :is(svg,span) { transform: scale(.9); transition-duration: 65ms; }
-  .tabs a[aria-current] svg { animation: tab-select 315ms var(--settle); }
+  .tabs [data-tapped] path { transform-box: fill-box; transform-origin: center; }
+  .tabs [data-tapped][data-icon=today] svg { animation: home-hop 410ms ease-out; }
+  .tabs [data-tapped][data-icon=forecast] path:nth-child(2) { animation: sun-up 395ms var(--settle); }
+  .tabs [data-tapped][data-icon=forecast] path:last-child { animation: rays-out 420ms ease-out; }
+  .tabs [data-tapped][data-icon=history] path:not(:first-child) {
+    animation: bar-in 290ms var(--settle) backwards; transform-origin: bottom;
+  }
+  .tabs [data-tapped][data-icon=history] path:nth-child(3) { animation-delay: 50ms; }
+  .tabs [data-tapped][data-icon=history] path:nth-child(4) { animation-delay: 100ms; }
+  .tabs [data-tapped][data-icon=wallet] path:last-child { animation: clasp 420ms ease-in-out; }
+  .tabs [data-tapped][data-icon=more] svg { animation: tile-spin 440ms var(--settle); }
 
   /* A single, short entrance for each part of the journal. */
   .welcome h1, .welcome-art, .mode-list button, .first-visit .resume {
@@ -118,10 +128,26 @@
   to { opacity: 1; transform: none; }
 }
 @keyframes underline-in { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-@keyframes tab-select {
-  0% { transform: scale(.9); }
-  46% { transform: translateY(-2px) scale(1.09); }
-  100% { transform: none; }
+@keyframes home-hop {
+  0% { transform: scale(1.05,.86); }
+  40% { transform: translateY(-3px) scale(.96,1.08); }
+  73% { transform: scale(1.05,.96); }
+}
+@keyframes sun-up {
+  from { transform: translateY(3px) scale(.62); }
+  65% { transform: translateY(-1px) scale(1.12); }
+}
+@keyframes rays-out {
+  from { opacity: 0; transform: translateY(4px) scale(.6); }
+  70% { transform: scale(1.14); }
+}
+@keyframes clasp {
+  32% { transform: translateX(3px) rotate(-12deg); }
+  68% { transform: translateX(-1.5px) rotate(4deg); }
+}
+@keyframes tile-spin {
+  0% { transform: rotate(-90deg) scale(.76); }
+  72% { transform: rotate(5deg) scale(1.05); }
 }
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes gauge-in { from { stroke-dashoffset: 100; } }

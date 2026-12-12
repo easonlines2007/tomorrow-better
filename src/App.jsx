@@ -3,6 +3,7 @@ import { t, language, setLanguage } from './language.js'
 import { useEffect, useState } from 'react'
 import WeatherCard from './weather/WeatherCard.jsx'
 import Home from './Home.jsx'
+import Intro from './Intro.jsx'
 import { trialMode } from './database.js'
 import './accessibility.css'
 import ConsentSettings from './consent/ConsentSettings.jsx'
@@ -133,6 +134,7 @@ export default function App() {
   }
   const showTabs = active && !choosing && !opening && !trialMode
   return <>
+    {!trialMode && <Intro />}
     <header className="masthead">
       <div className="masthead-inner">
         <LanguageMenu lang={lang} change={toggleLanguage} />

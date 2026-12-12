@@ -2,7 +2,11 @@
   --paper: #faf9f2;
   --green: #204b3c;
   --muted: #58665c;
-  --nav-space: calc(100px + env(safe-area-inset-bottom));
+  --nav-gap: max(14px, env(safe-area-inset-bottom));
+  --nav-space: calc(90px + var(--nav-gap));
+}
+@media screen {
+  body { padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left); }
 }
 body:has(.tabs) { padding-bottom: var(--nav-space); }
 html:has(.tabs) { scroll-padding-bottom: var(--nav-space); }
@@ -53,29 +57,42 @@ svg { flex-shrink: 0; }
 .notebook .feature-card h2, .notebook .fatigue-chart h2, .more h2 { font-size: 1.26rem; letter-spacing: -.025em; }
 .notebook .consent-back { min-height: 44px; margin-bottom: 6px; }
 .tabs {
-  position: fixed; bottom: 0; left: 0; right: 0; background: #fffef9;
-  border-top: 1px solid #e0e3d8; padding: 8px 0 calc(8px + env(safe-area-inset-bottom)); z-index: 4;
+  --edge: clamp(10px, 4vw, 22px);
+  position: fixed; z-index: 4; bottom: var(--nav-gap);
+  left: calc(var(--edge) + env(safe-area-inset-left)); right: calc(var(--edge) + env(safe-area-inset-right));
+  margin-inline: auto; max-width: 570px; padding: 5px;
+  background: #fffef9f5; border: 1px solid #26493324; border-radius: 35px;
+  box-shadow: 0 8px 26px #17372b1c, 0 2px 6px #17372b0a, inset 0 1px 0 white;
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
 }
 .tabs > div {
-  --tab-gap: 4px;
-  position: relative; max-width: 790px; margin: auto; display: grid;
-  grid-template-columns: repeat(5, minmax(0,1fr)); grid-template-rows: auto; gap: var(--tab-gap); padding-inline: 8px;
+  --tab-gap: 2px;
+  position: relative; display: grid;
+  grid-template-columns: repeat(5, minmax(0,1fr)); gap: var(--tab-gap);
 }
 .tab-indicator {
   position: absolute; inset: 0; grid-area: 1 / 1 / 2 / 2;
-  background: #e4efd9; border-radius: 16px; pointer-events: none;
+  background: #e0edd6; border-radius: 30px; pointer-events: none;
   transform: translateX(calc(var(--selected) * (100% + var(--tab-gap))));
 }
 .tabs a {
   position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
-  color: #526357; border-radius: 16px; text-decoration: none; font-weight: 600;
-  min-height: 60px; font-size: .88rem; overflow-wrap: anywhere; text-align: center;
+  color: #53665b; border-radius: 30px; text-decoration: none; font-weight: 570;
+  min-height: 56px; padding-block: 4px; font-size: clamp(11px,3.05vw,14px);
+  line-height: 1.25; overflow-wrap: anywhere; text-align: center;
 }
 .tabs a span { max-width: 100%; }
-@media (hover: hover) {
-  .tabs a:not([aria-current]):hover { background: #f3f5ea; }
+:lang(zh) .tabs a { font-size: clamp(12px,3.4vw,14px); }
+@media (hover: hover) and (pointer: fine) {
+  .tabs a:not([aria-current]):hover { background: #f0f3e7; }
 }
-.tabs a[aria-current] { color: #164531; font-weight: 750; }
+.tabs a[aria-current] { color: #124630; font-weight: 750; }
+.tabs a[aria-current] svg { stroke-width: 2; }
+.tabs a[aria-current]:is([data-icon=today], [data-icon=wallet], [data-icon=forecast]) path:nth-child(2),
+.tabs a[aria-current][data-icon=more] path:nth-child(2) { fill: #ffc259; }
+.tabs [data-icon=history] path:not(:first-child) { stroke-width: 3; }
+.tabs [aria-current][data-icon=history] path:nth-child(3) { stroke: #b46815; }
 @media (forced-colors: active) {
   .tabs a[aria-current] { outline: 2px solid Highlight; outline-offset: -2px; }
 }
@@ -91,6 +108,7 @@ svg { flex-shrink: 0; }
 .today-panel time { display: block; color: #46604d; font-weight: 600; }
 .today-panel time::first-letter { text-transform: uppercase; }
 .today-panel h1 { margin: 14px 0 24px; max-width: 12ch; }
+html[lang=zh] .today-panel h1 { max-width: none; }
 .today-panel .primary-link { border-radius: 30px; min-height: 54px; padding: 12px 24px; gap: 10px; }
 .day-values { display: flex; gap: 16px; flex-wrap: wrap; margin: -6px 0 24px; }
 .day-values span { display: flex; gap: 6px; align-items: baseline; }
@@ -102,10 +120,6 @@ svg { flex-shrink: 0; }
 .daily-card p { color: var(--muted); line-height: 1.45; }
 .daily-score { margin-block: 12px; }
 .daily-score strong { font: 3rem/1.12 var(--serif); }
-.week-strip { display: flex; justify-content: space-between; margin-block: 22px; text-align: center; max-width: 550px; }
-.week-strip time { display: block; color: var(--muted); margin-bottom: 9px; font-size: .91rem; }
-.week-strip span { background: #f2f3ed; display: grid; place-items: center; border-radius: 50%; width: clamp(27px, 8vw, 40px); aspect-ratio: 1; }
-.week-strip .recorded { background: var(--green); color: white; }
 .compact-weather { display: block; color: var(--muted); margin-top: 16px; }
 .more { max-width: 720px; margin: 0 auto; }
 .menu-list { background: #fffef9; border: 1px solid var(--line); margin-block: 14px 28px; border-radius: 22px; padding-inline: 18px; }
@@ -149,26 +163,15 @@ svg { flex-shrink: 0; }
   .language-toggle { padding-inline: 10px; }
   .today-panel { padding-bottom: 104px; background-size: 92% auto; border-radius: 22px; }
   .today-panel h1 { font-size: 2.55rem; }
-  .tabs a { font-size: clamp(11px,3vw,14px); }
-  .tabs > div { --tab-gap: 1px; padding-inline: 3px; }
-  .week-strip time { font-size: .8rem; }
   .day-values { gap: 10px; }
 }
 @media (max-width: 360px) {
   .mode-icon { display: none; }
   .mode-list button { grid-template-columns: minmax(0, 1fr) auto; }
 }
-@media (max-width: 21em) {
-  .week-strip { flex-wrap: wrap; gap: 9px; }
-}
 
 main h1[tabindex="-1"]:focus { outline: none; }
-.notebook .check-in-heading { margin-top: 0; }
-.notebook .diary-date { font-size: 1rem; margin-top: -12px; }
-.notebook .diary-question { padding-block: 9px; }
-.changes-input, .notebook .watch-inputs { background: #fffef9; border-radius: 12px; padding: 0 14px; border: 1px solid var(--line); margin-block: 10px; }
-.changes-input > .diary-choices, .notebook .watch-inputs > div { padding-bottom: 14px; }
-.changes-input summary, .watch-inputs summary, .ledger-actions > details > summary, .ledger-manage > summary {
+.ledger-actions > details > summary, .ledger-manage > summary {
   font-weight: 650; cursor: pointer; min-height: 48px; padding-block: 13px;
 }
 .notebook .diary-action { margin-top: 8px; border-radius: 14px; min-height: 52px; width: 100%; }
@@ -191,16 +194,16 @@ html[lang=en] .welcome h1 { font-size: clamp(2.85rem, 5vw, 4.5rem); }
   .today-panel { background-size: min(68%, 315px) auto; padding-bottom: 98px; }
 }
 @media (max-width: 520px) {
-  .today-panel { background-size: 84% auto; padding-bottom: min(35vw,158px); }
-  .week-strip span { font-size: 14px; }
+  .today-panel { background-size: 73% auto; padding: 21px 22px min(26vw,115px); }
+  .today-panel h1 { margin-block: 9px 16px; }
+  .day-values { margin-block: -3px 16px; }
+  .today-panel .primary-link { min-height: 48px; padding: 12px 19px; }
+  .daily-score { margin-block: 7px; }
+  .daily-score strong { font-size: 2.45rem; }
   .notebook .daily-card h2 { font-size: 1.17rem; }
 }
-.week-strip { max-width: none; }
-.cost-overview p { padding-top: 12px; border-top: 1px solid var(--line); margin-top: 18px; }
-.notebook .cost-overview { background: #e9efdc; }
 .notebook .ledger-actions > details > summary { padding-block: 15px; }
 
-.notebook .watch-inputs p { font-size: 1rem; }
 @media (min-width: 760px) {
   .today-panel { background-size: min(66%, 640px) auto; }
 }
@@ -212,11 +215,7 @@ html[lang=en] .welcome h1 { font-size: clamp(2.85rem, 5vw, 4.5rem); }
 .forecast-factors b { font-size: 1.18em; }
 .forecast-factors .up { color: #82431a; background: #ffecd2; }
 .forecast-factors .down { color: #23513f; background: #e8f1df; }
-.factor-direction { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-@media (max-width: 520px) {
-  .tabs a { font-size: clamp(11.5px, 3.32vw, 14px); }
-  .week-strip time { font-size: .9rem; }
-}
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 .notebook .prediction { max-width: 720px; margin-inline: auto; }
 .notebook .prediction h1 { margin-bottom: 4px; font-size: clamp(2rem,4vw,2.85rem); }
@@ -240,10 +239,6 @@ html[lang=en] .welcome h1 { font-size: clamp(2.85rem, 5vw, 4.5rem); }
 }
 .notebook .plan-toggle { margin-top: 10px; border: 0; }
 .notebook .plan-toggle > summary { background: transparent; color: var(--green); border: 1px solid var(--line); }
-.prediction .method { margin-top: 22px; }
-.prediction .method p { margin-block: 12px; }
-.prediction .method dl { background: var(--paper); padding: 16px; border-radius: 14px; }
-.prediction .weather-card { padding: 16px; }
 .prediction .weather-measures { grid-template-columns: repeat(auto-fit,minmax(min(126px,100%),1fr)); }
 @container (max-width: 12rem) { .gauge dd span { position: static; } }
 .gauge { container-type: inline-size; }

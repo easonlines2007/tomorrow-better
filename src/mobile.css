@@ -57,22 +57,17 @@
 @media screen and (max-width: 520px) {
   .masthead-inner, main { width: calc(100% - clamp(24px, 9.6vw, 40px)); }
   .identity { padding-block: 6px; }
-  .tabs a { line-height: 1.25; }
+
   .menu-list, .notebook .ledger-actions { padding-inline: 15px; }
   .menu-list > * { gap: 12px; }
-  .notebook .diary-question { padding-block: 4px; }
   .notebook .form-actions { gap: 10px; }
   .form-actions button:only-child { width: 100%; }
   .form-actions button { flex: 1 1 auto; }
   .consent-dialog-actions button { flex: 1 1 100%; }
   .history-counts { gap: 8px; }
   .history-counts > div { min-width: 0; }
-  .week-strip { display: grid; grid-template-columns: repeat(7,minmax(0, 1fr)); gap: 2px; }
-  .week-strip > div { min-width: 0; display: grid; justify-items: center; }
-  .week-strip time { line-height: 1.25; font-size: clamp(.78rem, 3.65vw, .95rem); }
-  .week-strip span { width: min(94%, 38px); }
   .assistant-language { flex-wrap: wrap; }
-  .watch-inputs label, .notebook .diary-date { font-size: 1rem; }
+  .watch-inputs label { font-size: 1rem; }
   .notebook .watch-inputs input { min-width: 0; }
   .notebook .weather-city > select { width: 100%; }
   .notebook .feature-form textarea { min-height: 92px; }
@@ -97,8 +92,8 @@
   .notebook .history-days :is(time, summary span) { flex: 1 1 40%; }
 }
 @media screen and (max-height: 500px) and (orientation: landscape) {
-  :root { --nav-space: calc(65px + env(safe-area-inset-bottom)); }
-  .tabs { padding-block: 4px calc(4px + env(safe-area-inset-bottom)); }
+  :root { --nav-gap: max(7px, env(safe-area-inset-bottom)); --nav-space: calc(70px + var(--nav-gap)); }
+  .tabs { padding: 3px; }
   .tabs a { min-height: 46px; flex-direction: row; flex-wrap: wrap; font-size: .79rem; gap: 5px; }
   .tabs.expanded a { min-height: 56px; }
   .tabs a svg { width: 20px; height: 20px; }

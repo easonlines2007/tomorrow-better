@@ -1,0 +1,97 @@
+.notebook .ledger { max-width: 720px; margin-inline: auto; }
+.notebook .ledger h1 { margin-bottom: 18px; font-size: clamp(2rem,4vw,2.85rem); }
+.ledger-locked .primary-link { gap: 12px; margin-top: 12px; }
+.ledger .ledger-note:not(:empty) {
+  position: fixed; bottom: var(--nav-space); left: 50%; transform: translateX(-50%); z-index: 3;
+  border-radius: 16px; background: #193e32; color: white; font-weight: 600; padding: 11px 17px;
+  max-width: min(86vw,440px); width: max-content; box-shadow: 0 4px 18px #204b3c24;
+  pointer-events: none;
+}
+.ledger .cost-overview {
+  background: #eaf0df; border-radius: 24px; margin-bottom: 16px;
+  font-variant-numeric: tabular-nums; container-type: inline-size;
+}
+.ledger-balance {
+  background: radial-gradient(80% 130% at 100% 0, #37694f, transparent), #194536;
+  color: #fffef5; border-radius: 24px 24px 0 0; padding: 21px 22px 18px;
+}
+.ledger .cost-overview dl { margin: 0; }
+.cost-overview dd { margin: 4px 0 0; font-size: 1.23rem; font-weight: 700; }
+.cost-overview dt { font-weight: 530; font-size: .9rem; }
+.ledger-net { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.ledger-net > div:first-child dt { font-size: 1rem; color: #e1efda; }
+.ledger-net > div:first-child dd { font: 400 clamp(2rem,11cqw,3rem)/1.1 var(--serif); letter-spacing: -.035em; }
+.ledger-net .paid-share { position: relative; display: flex; flex-direction: column-reverse; align-items: center; }
+.paid-share dt { margin-top: 4px; font-size: .8rem; color: #fff2cc; }
+.paid-share dd {
+  margin: 0; display: grid; place-items: center; width: 76px; height: 76px;
+  font-size: .96rem; position: relative; color: #ffda84;
+}
+.paid-share svg {
+  position: absolute; inset: 0; width: 100%; transform: rotate(-90deg);
+  fill: none; stroke: #ffffff30; stroke-width: 6;
+}
+.paid-share circle + circle { stroke: #ffce68; }
+.ledger-pair { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; }
+.ledger-balance .ledger-pair { padding-top: 15px; border-top: 1px solid #ffffff3b; }
+.ledger .ledger-net + .ledger-pair { margin-top: 12px; }
+.ledger-balance .ledger-pair dt { color: #e1efda; }
+.ledger-balance .ledger-pair > :last-child dd { color: #ffda84; }
+.ledger-pair > div { display: flex; flex-direction: column; justify-content: space-between; }
+.ledger-pair > div:nth-child(2) { border-left: 1px solid #ffffff3b; padding-left: 16px; }
+.ledger-sum { padding: 16px 22px; color: var(--green); }
+.ledger-sum dt { color: #455e4c; }
+.ledger-sum > div:nth-child(2) { border-color: #1d472929; }
+.ledger-sum .unmatched { grid-column: 1/-1; flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 8px; }
+.ledger-sum .unmatched dd { font-size: 1rem; color: #813c10; }
+.cost-overview p { font-size: .88rem; line-height: 1.5; }
+.ledger-balance p { margin-top: 12px; color: #e1efda; }
+.cost-overview > p { padding: 0 22px 16px; }
+.ledger .ledger-actions > details > summary { gap: 12px; padding-block: 12px; }
+.ledger-actions summary small { display: block; font-size: .84rem; line-height: 1.35; color: var(--muted); font-weight: 480; margin-top: 3px; }
+.action-symbol { flex: none; display: grid; place-items: center; border-radius: 12px; width: 36px; height: 36px; background: #e5eee0; }
+.ledger-actions details:nth-child(2) .action-symbol { background: #ffedcd; color: #84450e; }
+.ledger-actions details:nth-child(3) .action-symbol { background: #e4ecf7; color: #34516d; }
+.ledger-actions details:nth-child(4) .action-symbol { background: #efefe6; color: #4a594a; }
+.ledger .feature-form { max-width: 100%; }
+.ledger .feature-form > label { margin-top: 5px; }
+.ledger .feature-form > label:first-child { margin-top: 0; }
+.ledger .feature-form button, .ledger .feature-form input, .ledger .feature-form select {
+  border-radius: 12px; min-height: var(--tap-size); font-size: max(1rem, 16px);
+}
+.ledger .feature-form button.remove-entry { color: #8d331e; border-color: #dec1b2; }
+.ledger .feature-form .form-actions button:only-child { flex: 1; }
+.ledger .feature-form > input[inputmode] { width: 100%; }
+.ledger .care-presets { display: grid; gap: 6px; grid-template-columns: repeat(auto-fit,minmax(min(3.8rem, 100%),1fr)); }
+.ledger .care-presets button { font-size: .88rem; font-weight: 600; padding: 6px 2px; background: #f0f3e7; border-color: #d3ddc7; }
+.ledger .care-presets button:active { background: #d5e5c4; }
+.ledger .ledger-actions > details { scroll-margin-block: 12px; }
+.ledger .ledger-actions .feature-form > input[inputmode] { font-size: 1.15rem; font-weight: 600; }
+.ledger .ledger-entries, .ledger .ledger-repayments { margin: 16px 0; }
+.ledger-entries h2 { margin-bottom: 10px; }
+.ledger-entries .record-list li { padding: 0; }
+.ledger .ledger-entries button {
+  display: flex; align-items: center; justify-content: space-between; width: 100%; gap: 12px;
+  padding: 13px 0; border: 0; background: none; text-align: left;
+}
+.ledger-entries button > span:first-child { min-width: 0; }
+.ledger-entries time { display: block; margin-top: 4px; font-size: .85rem; font-weight: 450; color: var(--muted); }
+.ledger-entries b { margin-left: auto; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+.ledger-entries button svg { color: #54705b; }
+.ledger .ledger-entries .show-entries { justify-content: center; border-top: 1px solid var(--line); padding-bottom: 0; }
+.ledger .cost-trend { border-bottom: 0; padding-bottom: 0; margin-bottom: 0; }
+.ledger .cost-trend:first-child { border-top: 0; padding-top: 0; margin-top: 0; }
+.ledger-actions > details:last-child button {
+  font: inherit; background: #eaf0df; color: var(--green); border: none; cursor: pointer; margin-top: 6px;
+}
+.ledger [role=alert] { margin-top: 12px; color: #973721; }
+@container (max-width: 20rem) {
+  .ledger-balance, .ledger-sum { padding-inline: 16px; }
+  .ledger-pair > div:nth-child(2) { padding-left: 12px; }
+  .ledger-net { gap: 8px; }
+  .paid-share dd { width: 66px; height: 66px; font-size: .83rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .paid-share circle + circle { transition: stroke-dasharray 380ms ease-out; }
+  .ledger-entries .record-list button:hover { color: #427957; }
+}

@@ -5,6 +5,7 @@ import { EMPTY_ANSWERS, SCALES, SYMPTOMS } from './answers.js'
 import { getDiaryDay, saveDiaryDay } from './diaryStore.js'
 import { trialMode } from '../database.js'
 import { mockWearable, watchFields } from '../wearable/wearableData.js'
+import { Icon } from '../Navigation.jsx'
 import SwitchInput from './SwitchInput.jsx'
 import SymptomAdvice from './SymptomAdvice.jsx'
 import { changes } from './symptomChanges.js'
@@ -18,7 +19,7 @@ const ratings = [
 ]
 
 function DailyInputs({ inputs, hints, onEdit }) {
-  return <>
+  return <div className="daily-ratings">
     {ratings.map(({ key, title, low, high }) => {
       const max = ranges[key][1]
       return <Question key={key} field={key} title={title} quote={hints[key]} value={inputs[key]} onOmit={() => onEdit(key, null)}>
@@ -30,7 +31,7 @@ function DailyInputs({ inputs, hints, onEdit }) {
         <p className="fatigue-range" id={key + '-range'}><span>1 · {t(low)}</span> <span>{max} · {t(high)}</span></p>
       </Question>
     })}
-  </>
+  </div>
 }
 
 function WatchFields({ inputs, onEdit, personal, hints }) {
@@ -45,7 +46,7 @@ function WatchFields({ inputs, onEdit, personal, hints }) {
   }, [hints])
   return (
     <details className="watch-inputs" ref={details}>
-      <summary>{t(personal ? 'Son, pols, passos i temperatura' : 'Rellotge simulat')}</summary>
+      <summary><Icon name="watch" size={20} />{t(personal ? 'Son, pols, passos i temperatura' : 'Rellotge simulat')}</summary>
       <p>{t('Aquestes quatre dades, la fatiga i l’estrès permeten calcular la previsió.')}</p>
       <div>{watchFields.map(({ key, label, unit }) =>
         <label key={key}>{t(label)} ({t(unit)})
@@ -71,6 +72,8 @@ function Choice({ type, name, checked, onChange, children }) {
 
 function Question({ field, title, quote, value, onOmit, children }) {
   const group = useRef(null)
+  const rating = !trialMode && (field === 'fatigue' || field === 'stress')
+  const icon = rating || (!trialMode && field === 'symptoms')
   function omit() {
     // The omit button disappears. Keep keyboard navigation in the same question.
     group.current.querySelector('input').focus()
@@ -78,9 +81,14 @@ function Question({ field, title, quote, value, onOmit, children }) {
   }
   return (
     <fieldset ref={group} className="diary-question" aria-labelledby={`question-${field}`}
-      aria-describedby={field === 'fatigue' || (!trialMode && field === 'stress') ? field + '-range' : undefined}>
+      aria-describedby={field === 'fatigue' || rating ? field + '-range' : undefined}>
       <div className="question-heading">
-        <strong id={`question-${field}`}>{t(title)}</strong>
+        <div className="question-label">
+          {icon && <span className={'question-icon ' + field}><Icon name={field} size={19} /></span>}
+          <strong id={`question-${field}`}>{t(title)}</strong>
+          {rating && value != null && <span className="rating-value" aria-hidden="true">{value} / {ranges[field][1]}</span>}
+          {!trialMode && field === 'symptoms' && <small>{t('Selecció múltiple')}</small>}
+        </div>
         {value !== null
           ? <button type="button" className="omit-answer" aria-label={`${t('Omet')} ${t(title)}`} onClick={omit}>{t("Omet")}</button>
           : <small>{t("Sense resposta")}</small>}
@@ -101,9 +109,8 @@ function errorText(cause) {
   }
 }
 
-function DiaryForm({ profile, consent, assisted, onSaved, onReload, onReceipt, feedback }) {
+function DiaryForm({ day, profile, consent, assisted, onSaved, onReload, onReceipt, feedback }) {
   const { personId, demo } = profile
-  const [day] = useState(() => madridCalendarDay(profileInstant(profile)))
   const [latest, setLatest] = useState(null)
   const [answers, setAnswers] = useState(EMPTY_ANSWERS)
   const voice = useVoiceDraft(profile, answers, setAnswers)
@@ -223,7 +230,6 @@ function DiaryForm({ profile, consent, assisted, onSaved, onReload, onReceipt, f
 
   return (
     <form className="diary-form" onSubmit={save}>
-      <p className="diary-date"><time dateTime={day}>{dayFormat.format(new Date(day + 'T12:00:00Z'))}</time> {trialMode && t("· Pots ometre qualsevol resposta.")}</p>
       {!trialMode && phase === 'ready' && <DiaryVoice voice={voice} profile={profile} day={day} consent={consent} onRecording={setRecording} />}
       {assisted && phase === 'ready' && <SwitchInput personal={profile.personal} answers={answers} ratings={ratings}
         answer={answer} toggleSymptom={toggleSymptom} noSymptoms={noSymptoms} toggleChange={toggleChange} />}
@@ -242,7 +248,7 @@ function DiaryForm({ profile, consent, assisted, onSaved, onReload, onReceipt, f
         </Question>
         {!trialMode && answers.symptoms?.length !== 0 && <>
           <details className="changes-input">
-            <summary>{t('Canvis dels símptomes (opcional)')}{answers.changes?.length ? ' · ' + answers.changes.length : ''}</summary>
+            <summary><Icon name="changes" size={20} />{t('Canvis dels símptomes (opcional)')}{answers.changes?.length ? ' · ' + answers.changes.length : ''}</summary>
             <div className="diary-choices">{Object.entries(changes).map(([key, text]) =>
               <Choice key={key} type="checkbox" checked={answers.changes?.includes(key) ?? false}
                 onChange={() => toggleChange(key)}>{t(text)}</Choice>)}</div>
@@ -268,7 +274,9 @@ function DiaryForm({ profile, consent, assisted, onSaved, onReload, onReceipt, f
       {message && <p role="alert" className="diary-error">{t(message)}</p>}
       {phase === 'reload'
         ? <button className="diary-action" type="button" onClick={onReload}>{t("Carrega el registre actual")}</button>
-        : <button className="diary-action" type="submit" disabled={recording} aria-disabled={phase === 'saving'}>{t("Desa el registre")}</button>}
+        : <button className="diary-action" type="submit" disabled={recording} aria-disabled={phase === 'saving'}>
+            {!trialMode && <Icon name="check" size={20} />}{t("Desa el registre")}
+          </button>}
       <div ref={receipt} className="diary-receipt" tabIndex={assisted ? -1 : undefined}>
         <p role="status" className="diary-status">
           {phase === 'saving' ? t('Desant…') : latest && (answers === latest.answers
@@ -277,23 +285,30 @@ function DiaryForm({ profile, consent, assisted, onSaved, onReload, onReceipt, f
         </p>
         {feedback}
       </div>
-      {!trialMode && latest && answers === latest.answers && <a className="consent-back" href="#previsio">{t("Veure la previsió")}</a>}
+      {!trialMode && latest && answers === latest.answers && <a className="consent-back" href="#previsio">{t("Veure la previsió")}<Icon name="arrow" size={17} /></a>}
     </form>
   )
 }
 
 export default function CheckIn({ profile, consent, assisted, authorized, onSaved, onReceipt, feedback }) {
-  const [attempt, setAttempt] = useState(0)
+  const [{ day, attempt }, setEntry] = useState(() => ({ day: madridCalendarDay(profileInstant(profile)), attempt: 0 }))
+  function reload() {
+    setEntry({ day: madridCalendarDay(profileInstant(profile)), attempt: attempt + 1 })
+  }
   return (
     <section className="check-in" aria-labelledby="check-in-title">
       {trialMode && <a className="consent-back" href="#">{t("Torna al quadern")}</a>}
       <header className="check-in-heading">
-
         <h1 id="check-in-title">{t("Registre d’avui")}</h1>
+        {authorized && <p className="diary-date">
+          {!trialMode && <Icon name="calendar" size={17} />}
+          <time dateTime={day}>{dayFormat.format(new Date(day + 'T12:00:00Z'))}</time>
+          {trialMode && ' ' + t("· Pots ometre qualsevol resposta.")}
+        </p>}
       </header>
       {authorized
-        ? <DiaryForm consent={consent} assisted={assisted} key={attempt} profile={profile} onSaved={onSaved} onReceipt={onReceipt}
-            feedback={feedback} onReload={() => setAttempt(n => n + 1)} />
+        ? <DiaryForm day={day} consent={consent} assisted={assisted} key={attempt} profile={profile} onSaved={onSaved} onReceipt={onReceipt}
+            feedback={feedback} onReload={reload} />
         : <div className="diary-locked">
             <p>{t("Per registrar com et trobes, activa el permís del diari de salut per a aquest perfil.")}</p>
             <a className="consent-back" href="#permisos">{t("Permisos i dades")}</a>

@@ -198,6 +198,8 @@ def replay(page, context, url, stop_server):
     expect(page.locator('body')).not_to_contain_text('Laia')
     start_empty(page)
     expect(page.locator('.daily-score')).to_have_count(0)
+    expect(page.locator('.week-strip > div')).to_have_count(7)
+    expect(page.locator('.week-strip .recorded')).to_have_count(0)
     tab_link(page, 'Historial').click()
     expect(heading(page, 'Cap registre en aquest període')).to_be_visible()
     tab_link(page, 'Avui').click()
@@ -217,6 +219,7 @@ def replay(page, context, url, stop_server):
     tab_link(page, 'Avui').click()
     page.reload()
     expect(page.locator('.daily-score')).to_contain_text('6,2')
+    expect(page.locator('.week-strip .recorded')).to_have_count(1)
     tab_link(page, 'Historial').click()
     expect(page.locator('.history-days')).to_contain_text('Fatiga · 6/10')
     tab_link(page, 'Despeses').click()
@@ -232,6 +235,23 @@ def replay(page, context, url, stop_server):
     verify_total(page, 'Avançat per la família', r'^100,00')
     verify_total(page, 'Reemborsat', r'^60,00')
     verify_total(page, 'Cost net de la família', r'^40,00')
+    verify_total(page, 'Temps de cures', r'^4 h$')
+    # A time shortcut fills the field. Only a form submit changes the ledger.
+    page.locator('.care-presets button').nth(2).click()
+    expect(page.locator('#care-value')).to_have_value('60')
+    verify_total(page, 'Temps de cures', r'^4 h$')
+    field(page, 'Data de les cures', '2026-11-26')
+    save(page, 'Afegeix les cures')
+    verify_total(page, 'Temps de cures', r'^5 h$')
+    recent = page.locator('.ledger-entries .record-list button').first
+    recent.click()
+    expect(page.locator('#care-value')).to_be_focused()
+    field(page, 'Minuts de cures', 30)
+    save(page, 'Desa els canvis')
+    verify_total(page, 'Temps de cures', r'^4,5 h$')
+    recent.click()
+    page.once('dialog', lambda dialog: dialog.accept())
+    page.locator('.remove-entry').click()
     verify_total(page, 'Temps de cures', r'^4 h$')
     trend = page.locator('.cost-trend')
     trend.locator('summary').click()
@@ -261,10 +281,14 @@ def replay(page, context, url, stop_server):
     expect(page.locator('.weather-source')).to_contain_text('Mostra sintètica')
     expect(page.locator('.prediction-metrics dd').first).to_have_text('6,2 / 10')
     expect(page.locator('.method')).to_be_hidden()
+    expect(page.locator('.prediction .forecast-factors strong')).to_have_text(['6 /10', '7,8 h'])
     expect(page.locator('.gauge .comparison')).to_contain_text('+0,2')
     page.locator('.analysis-toggle > summary').click()
     expect(page.locator('.method')).to_be_visible()
-    expect(page.locator('.prediction')).to_contain_text('Pressió atmosfèrica')
+    expect(page.locator('.method dl > div')).to_have_count(4)
+    expect(page.locator('.weather-measures').first).to_be_hidden()
+    page.locator('.weather-card > summary').click()
+    expect(page.locator('.weather-measures').first).to_contain_text('Pressió atmosfèrica')
     page.locator('summary').filter(has_text='Altres símptomes al vespre').click()
     expect(page.locator('.prediction-symptom-list > li strong')).to_have_count(3)
     page.locator('summary').filter(has_text='Pla per a demà').click()
@@ -363,11 +387,13 @@ def check_large_text(context, url):
     page.keyboard.press('Enter')
     expect(first).to_be_focused()
     expect(first).not_to_be_checked()
+    expect(page.locator('.rating-value')).to_have_count(0)
     for title, steps, name in [('Fatiga', 5, '6'), ('Estrès d’avui', 3, '4')]:
         for _ in range(steps):
             page.keyboard.press('ArrowRight')
         expect(page.get_by_role('group', name=title, exact=True).get_by_role('radio', name=name, exact=True)).to_be_checked()
         page.keyboard.press(tab)
+    expect(page.locator('.rating-value')).to_have_text(['6 / 10', '4 / 5'])
     first_symptom = page.get_by_role('checkbox', name='Cap símptoma', exact=True)
     expect(first_symptom).to_be_focused()
     page.keyboard.press('Space')
@@ -390,7 +416,9 @@ def check_large_text(context, url):
     expect(link(page, 'Veure la previsió')).to_be_focused()
     page.keyboard.press('Enter')
     expect(heading(page, 'Previsió de fatiga')).to_be_focused()
-    page.locator('.analysis-toggle > summary').press('Enter')
+    analysis = page.locator('.analysis-toggle > summary')
+    expect(analysis).to_be_visible()
+    analysis.press('Enter')
     expect(page.locator('.prediction-details dt').first).to_be_visible()
     page.locator('summary').filter(has_text='Altres símptomes al vespre').press('Enter')
     expect(page.locator('.prediction-symptoms')).to_be_visible()
@@ -493,17 +521,37 @@ def check_switch(context, url):
 def check_motion(context, url):
     page = context.new_page()
     page.goto(url)
+    expect(page.locator('.intro .signature')).to_be_visible()
+    assert page.locator('.intro .signature').evaluate("el => el.isEqualNode(document.querySelector('.brand .signature'))")
+    page.touchscreen.tap(155, 210)
+    expect(page.locator('.intro')).to_have_count(0)
+    expect(page.locator('.brand .signature')).to_be_visible()
     prepare_marc(page)
     tabs = page.locator('.tabs a')
     indicator = page.locator('.tab-indicator')
     page.wait_for_function("() => !document.getAnimations().length")
+    expect(page.locator('.week-strip .recorded')).to_have_count(7)
+    # A connector must stop at the adjacent badge rim, clear of the tick.
+    assert page.locator('.week-strip').evaluate("""strip =>
+        [...strip.children].slice(1).every(day => {
+            const bridge = getComputedStyle(day, '::before')
+            const end = day.getBoundingClientRect().right - parseFloat(bridge.right)
+            const start = end - parseFloat(bridge.width)
+            const previous = day.previousElementSibling.querySelector('span').getBoundingClientRect()
+            const current = day.querySelector('span').getBoundingClientRect()
+            return Math.abs(start - previous.right) < 2 && Math.abs(end - current.left) < 2
+        })""")
     # Change direction before the indicator settles. The last tap wins.
-    page.evaluate("""async () => {
+    assert page.evaluate("""async () => {
         const tabs = document.querySelectorAll('.tabs a')
-        for (const index of [1, 4, 2, 3]) {
+        for (const index of [0, 0, 1, 4, 2, 3]) {
+            const drawing = tabs[index].querySelector('svg')
             tabs[index].click()
             await new Promise(requestAnimationFrame)
+            const next = tabs[index].querySelector('svg')
+            if (next === drawing || !next.getAnimations({subtree:true}).length) return false
         }
+        return true
     }""")
     expect(tabs.nth(3)).to_have_attribute('aria-current', 'page')
     expect(page.locator('main h1')).to_be_focused()

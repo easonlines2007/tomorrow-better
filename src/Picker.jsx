@@ -1,6 +1,7 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { t } from './language.js'
+import Signature from './Signature.jsx'
 import './picker.css'
 
 function usePicker(onSelect) {
@@ -88,8 +89,9 @@ export function LanguageMenu({ lang, change }) {
   return <div className="language-menu">
     <button className="brand" type="button" ref={anchor} aria-expanded={expanded} aria-controls={expanded ? id : undefined}
       aria-label={t('Idioma')} onClick={() => show(languages, languages.findIndex(item => item.lang === lang))}>
-      <img src="/quadern.svg?v=book1" alt="" width="40" height="40" />Demà, millor
-      <span>{lang === 'zh' ? '中文' : lang.toUpperCase()}</span>
+      <img src="/quadern.svg?v=book1" alt="" width="40" height="40" />
+      <Signature />
+      <span className="language-label">{lang === 'zh' ? '中文' : lang.toUpperCase()}</span>
     </button>
     {popup}
   </div>

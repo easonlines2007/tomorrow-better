@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { shiftDay, startOfWeek } from '../src/calendar.js'
 import { EMPTY_ANSWERS } from '../src/diary/answers.js'
-import { summarizeHistory } from '../src/diary/history.js'
+import { summarizeHistory, weeklyStreak } from '../src/diary/history.js'
 
 function record(localDay, ...answers) {
   return { localDay, revisions: answers.map((fields, i) => ({
@@ -37,4 +37,16 @@ test('calendar windows cross month, year and summer time changes', () => {
   assert.equal(shiftDay('2026-03-30', -1), '2026-03-29')
   assert.equal(startOfWeek('2026-10-25'), '2026-10-19')
   assert.equal(summarizeHistory([], '2026-10-25', 7).savedCount, 0)
+})
+
+test('the weekly streak distinguishes a gap, a pending check-in and an edited day', () => {
+  const today = '2027-01-03'
+  const days = Array.from({ length: 8 }, (_, i) => record(shiftDay(today, -i), {}, { fatigue: 1 }))
+  const streak = records => weeklyStreak(summarizeHistory(records, today, 7).rows)
+  assert.equal(streak([]), 0)
+  assert.equal(streak(days), 7)
+  assert.equal(streak(days.slice(1)), 6)
+  assert.equal(streak(days.slice(2)), 0)
+  assert.equal(streak([days[0], days[1], days[3]]), 2)
+  assert.equal(streak([days[0], days[2]]), 1)
 })

@@ -1,27 +1,13 @@
 import { t, localized } from './language.js'
 import { trialMode } from './database.js'
 import { Icon } from './Navigation.jsx'
+import Week from './diary/Week.jsx'
 import { summarizeHistory } from './diary/history.js'
 import { useForecast } from './prediction/useForecast.js'
 import ForecastExplanation from './prediction/ForecastExplanation.jsx'
 
 const date = localized(Intl.DateTimeFormat, { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' })
-const weekday = localized(Intl.DateTimeFormat, { weekday: 'short', timeZone: 'UTC' })
 const number = localized(Intl.NumberFormat, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
-
-function Week({ rows, savedCount }) {
-  return <a className="daily-card week" href="#historial">
-    <h2>{t('Últims 7 dies')}<Icon name="arrow" /></h2>
-    <div className="week-strip">{rows.map(({ localDay, answers }) =>
-      <div key={localDay}>
-        <time dateTime={localDay}>{weekday.format(new Date(localDay)).replace('.', '')}</time>
-        <span className={answers ? 'recorded' : ''} aria-label={answers ? t('Desat') : t('Sense registre')}>
-          {answers ? <Icon name="check" size={18} /> : Number(localDay.slice(-2))}
-        </span>
-      </div>)}</div>
-    <p>{savedCount} / 7 {t('dies registrats')}</p>
-  </a>
-}
 
 export default function Home({ profile, today, history, authorized, notice, weatherUpdate }) {
   const summary = history.records && summarizeHistory(history.records, today, 7)
@@ -48,6 +34,7 @@ export default function Home({ profile, today, history, authorized, notice, weat
     {trialMode ? <a href="#permisos" className="consent-back">{t('Permisos i dades')}</a> :
       loadingDay || loadingCards ? <p className="reading-status" role="status">{t('Carregant registres…')}</p> :
       authorized && summary && <div className="daily-grid">
+        <Week {...summary} />
         {answers && <a className="daily-card outlook" href="#previsio">
           <h2>{t('Fatiga de demà')}<Icon name="arrow" /></h2>
           {estimate?.status === 'estimated' ? <>
@@ -56,7 +43,6 @@ export default function Home({ profile, today, history, authorized, notice, weat
           </> : <p>{result?.error ? t('No s’ha pogut llegir el registre d’avui.') :
             estimate ? t('Completa les sis dades per veure la previsió.') : t('Carregant registres…')}</p>}
         </a>}
-        <Week {...summary} />
       </div>}
     {history.error && <p role="alert">{t('No s’ha pogut llegir l’historial.')} <button onClick={history.retry}>{t('Torna-ho a provar')}</button></p>}
   </section>

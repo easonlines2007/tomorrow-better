@@ -88,6 +88,7 @@ def rehearse(page, url, args):
     expect(page.locator('.weather-source')).to_contain_text('Mostra sintètica')
     shot('forecast', '.prediction')
     page.locator('.analysis-toggle > summary').tap()
+    page.locator('.weather-card > summary').tap()
     shot('weather', '.weather-card')
     page.locator('.analysis-toggle > summary').tap()
     page.locator('summary').filter(has_text='Pla per a demà').tap()

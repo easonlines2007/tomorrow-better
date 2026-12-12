@@ -10,7 +10,7 @@ const formatNumber = localized(Intl.NumberFormat, { maximumFractionDigits: 1 })
 const measures = [
   ['temperatureC', 'Temperatura', '°C'],
   ['relativeHumidityPct', 'Humitat relativa', '%'],
-  ['surfacePressureHpa', 'Pressió en superfície', 'hPa'],
+  ['surfacePressureHpa', 'Pressió atmosfèrica', 'hPa'],
   ['daylightHours', 'Hores de llum', 'h'],
   ['maxSixHourChangeC', 'Canvi màxim en 6 h', '°C'],
 ]
@@ -122,8 +122,8 @@ export default function WeatherCard({ profile, busy, chooseCity, onWeather, comp
   const revision = demo ? profile.demo.generation : profile.weatherCityRevision
   if (compact) return city ? <WeatherFeed compact key={city.id + revision} personId={profile.personId}
     city={city} demo={demo} onWeather={onWeather} /> : null
-  return <section className="weather-card" aria-labelledby="weather-title">
-    <h2 id="weather-title">{t("Temps de la ciutat")}</h2>
+  return <details className="weather-card prediction-details">
+    <summary>{t('Dades meteorològiques i ciutat')}</summary>
     <label className="weather-city">{t("Ciutat")}
       <Picker value={selectedCity(profile) ?? ''} disabled={busy}
         onChange={event => chooseCity(profile.personId, event.target.value || null)}>
@@ -135,5 +135,5 @@ export default function WeatherCard({ profile, busy, chooseCity, onWeather, comp
     {city ? <WeatherFeed key={`${city.id}/${revision}/${weatherConsentRevision(profile)}`}
       personId={profile.personId} city={city} demo={demo} onWeather={onWeather} />
       : <p>{t("Tria una ciutat per consultar el temps del seu centre.")}</p>}
-  </section>
+  </details>
 }

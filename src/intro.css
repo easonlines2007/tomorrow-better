@@ -1,0 +1,32 @@
+.intro {
+  position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: clamp(14px, 3.2svh, 26px);
+  color: var(--ink); user-select: none; overflow: hidden;
+}
+.intro-paper { position: absolute; inset: 0; z-index: -1; background: var(--paper); }
+.intro-logo { position: relative; width: min(41vw, 33svh, 164px); aspect-ratio: 1; }
+.intro-logo > * { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.intro-logo svg { animation: blend-sketch 260ms 1200ms ease-in-out forwards; }
+.intro-logo img { animation: blend-sketch 260ms 1200ms ease-in-out reverse both; }
+.intro .signature { width: min(62vw, 56svh, 274px); height: auto; }
+.pencil-lines path, .intro .signature path, .intro .shading {
+  stroke-dasharray: 1; animation: pencil-stroke 520ms linear backwards;
+}
+.pencil-lines path:nth-child(2) { animation-delay: 105ms; }
+.pencil-lines path:nth-child(3) { animation-delay: 190ms; animation-duration: 280ms; }
+.pencil-lines path:nth-child(4) { animation-delay: 295ms; animation-duration: 180ms; }
+.intro .shading { animation-duration: 870ms; animation-delay: 295ms; }
+.intro .signature path { animation-delay: 90ms; animation-duration: 240ms; }
+.intro .signature path:nth-child(2) { animation-delay: 275ms; }
+.intro .signature path:nth-child(3) { animation-delay: 450ms; animation-duration: 120ms; }
+.intro .signature path:nth-child(4) { animation-delay: 520ms; }
+.intro .signature path:nth-child(5) { animation-delay: 700ms; }
+.intro .signature path:nth-child(6) { animation-delay: 890ms; animation-duration: 100ms; }
+.intro .signature path:nth-child(7) { animation-delay: 960ms; animation-duration: 200ms; }
+@keyframes pencil-stroke { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes blend-sketch { from { opacity: 1; } to { opacity: 0; } }
+@media print, (prefers-reduced-motion: reduce) { .intro { display: none; } }
+@media screen and (prefers-reduced-motion: no-preference) {
+  .intro + .masthead .brand :is(img, .signature, .language-label) { opacity: 0; }
+  .masthead .brand .language-label { transition: opacity 140ms ease-out; }
+}

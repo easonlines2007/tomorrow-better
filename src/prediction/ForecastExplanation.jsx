@@ -1,4 +1,18 @@
-import { t } from '../language.js'
+import { t, localized } from '../language.js'
+import { watchFields } from '../wearable/wearableData.js'
+
+const number = localized(Intl.NumberFormat, { maximumFractionDigits: 2 })
+const units = { fatigue: '/10', stress: '/5', ...Object.fromEntries(watchFields.map(field => [field.key, field.unit])) }
+
+function measurement(item, estimate) {
+  if (item.key === 'bias') return t('{n} comparacions').replace('{n}', estimate.personal.count)
+  if (item.key === 'daylight') return number.format(estimate.personal.daylight) + ' ' + t('h')
+  if (item.key === 'weather') {
+    const temperature = estimate.weatherFactors.find(f => f.key === 'temperatureC')
+    return temperature && number.format(temperature.value) + ' °C'
+  }
+  return number.format(item.value) + ' ' + t(units[item.key])
+}
 
 const labels = {
   fatigue: 'la fatiga actual', stress: 'l’estrès', sleep: 'el son', pulse: 'el pols en repòs',
@@ -35,9 +49,12 @@ export default function ForecastExplanation({ estimate, compact = false, illustr
       return <span key={item.key} className={positive ? 'up' : 'down'}>
         {illustrated && <svg viewBox="0 0 24 24" width="25" height="25" stroke="currentColor" strokeWidth="1.8"
           strokeLinecap="round" strokeLinejoin="round" fill="none" aria-hidden="true"><path d={symbols[item.key]} /></svg>}
-        <b aria-hidden="true">{positive ? '↑' : '↓'}</b>
-        <span className="factor-direction">{positive ? t('Apuja la previsió') : t('Abaixa la previsió')} </span>
+        <b><span aria-hidden="true">{positive ? '↑' : '↓'}</span>
+          {illustrated && <> {number.format(Math.abs(item.contribution))} {t('punts')}</>}
+        </b>
+        <span className="visually-hidden">{positive ? t('Apuja la previsió') : t('Abaixa la previsió')} </span>
         {t(labels[item.key])}
+        {illustrated && <strong>{measurement(item, estimate)}</strong>}
       </span>
     })}
   </div>

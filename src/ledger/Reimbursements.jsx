@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { expenseCategories, eurosToCents, formatCare, formatMoney } from './ledger.js'
 import { applicationKinds } from './timeline.js'
 import { deleteMatch, linkExpense, saveMatch } from './ledgerStore.js'
-import { financialBreakdown, suggestedLinks } from './reimbursements.js'
+import { suggestedLinks } from './reimbursements.js'
 import CostTrend from './CostTrend.jsx'
 import { costTrend } from './costTrend.js'
 
@@ -22,18 +22,16 @@ export function FinancialTotals({ summary, includeCare = true }) {
   </dl>
 }
 
-export default function Reimbursements({ personId, ledger, from, through, apply }) {
+export default function Reimbursements({ personId, ledger, period, breakdown, apply }) {
   const { expenses, applications, payments, links, matches } = ledger
   const [editing, setEditing] = useState(null)
-  const period = { from, through }
-  const breakdown = financialBreakdown(ledger, period)
+  const { from, through } = period
   const { summary } = breakdown
   const suggestions = suggestedLinks(ledger, period)
 
-  return <section className="feature-card">
-    <h2>{t("Avançaments i reemborsaments")}</h2>
-    <FinancialTotals summary={summary} includeCare={false} />
-    <CostTrend points={costTrend(ledger, period, breakdown)} from={from} through={through} />
+  if (!expenses.length && !ledger.care.length && !payments.length) return null
+  return <section className="feature-card ledger-repayments">
+    {expenses.length > 0 && applications.length > 0 && <h2>{t('Avançaments i reemborsaments')}</h2>}
     {suggestions.length > 0 && <details className="link-suggestions">
       <summary>{t('Despeses durant l’espera per revisar')} ({suggestions.length})</summary>
       <p>{t('La data coincideix. Confirma la relació abans de comptar la despesa com a avançament.')}</p>
@@ -94,5 +92,6 @@ export default function Reimbursements({ personId, ledger, from, through, apply 
           }}>{t("Retira l’assignació")}</button></div>
       </li>)}</ul>}
     </details>}
+    <CostTrend points={costTrend(ledger, period, breakdown)} from={from} through={through} />
   </section>
 }

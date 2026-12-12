@@ -1,7 +1,8 @@
 .language-menu .brand {
   min-height: 44px; padding: 0; border: 0; background: transparent; color: var(--ink); cursor: pointer;
 }
-.brand span {
+.brand .signature { width: min(5.95em, 30vw, 160px); height: auto; }
+.brand .language-label {
   display: inline-flex; align-items: center; gap: 8px; border-radius: 30px; border: 1px solid var(--line);
   padding: 7px 10px; font: 650 .82rem/1.2 'DM Sans Variable',sans-serif; letter-spacing: 0;
 }
@@ -10,11 +11,11 @@
 .menu-list label .picker { margin-left: auto; max-width: 48%; }
 .picker-hit { position: absolute; inset: 0; cursor: pointer; display: flex; justify-content: flex-end; align-items: center; padding-right: 13px; }
 .picker select:disabled + .picker-hit { cursor: default; }
-.brand span::after, .picker-hit::after {
+.brand .language-label::after, .picker-hit::after {
   content: ''; width: 6px; height: 6px; border: solid var(--green); border-width: 0 1.8px 1.8px 0;
   transform: translateY(-2px) rotate(45deg);
 }
-.brand[aria-expanded=true] span::after, .picker[data-open=true] .picker-hit::after { transform: translateY(2px) rotate(225deg); }
+.brand[aria-expanded=true] .language-label::after, .picker[data-open=true] .picker-hit::after { transform: translateY(2px) rotate(225deg); }
 .picker-popup {
   position: fixed; z-index: 20; padding: 5px; background: #fffef9; border: 1px solid #cdd8c9;
   border-radius: 16px; box-shadow: 0 10px 32px #19382824; overflow: auto; overscroll-behavior: contain;
@@ -30,7 +31,7 @@
 .picker-popup button:focus-visible { outline: 2px solid #305f95; outline-offset: -2px; }
 .picker-popup[inert] { pointer-events: none; opacity: 0; }
 @media (prefers-reduced-motion: no-preference) {
-  .picker-hit::after, .brand span::after { transition: transform 180ms ease; }
+  .picker-hit::after, .brand .language-label::after { transition: transform 180ms ease; }
   .picker-popup { animation: picker-in 180ms ease-out; }
   .picker-popup[inert] { animation: picker-out 125ms ease-in; }
 }
@@ -41,6 +42,6 @@ html[lang=zh] .notebook h1 { font-size: clamp(1.85rem, 4vw, 2.8rem); }
 html[lang=zh] .welcome h1 { font-size: clamp(2rem, 6vw, 4.5rem); }
 @media (max-width: 360px) {
   .menu-list label .picker { grid-column: 1/-1; width: 100%; max-width: 100%; }
-  .brand span { padding-inline: 7px; }
+  .brand .language-label { padding-inline: 7px; }
 }
 @media print { .picker-popup { display: none; } }

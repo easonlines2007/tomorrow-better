@@ -11,7 +11,7 @@ import { readPersonalBaseline } from './baselineStore.js'
 import { useForecast } from './useForecast.js'
 import { watchFields } from '../wearable/wearableData.js'
 import SymptomAdvice from '../diary/SymptomAdvice.jsx'
-import { MIN_CALIBRATION_PAIRS, MIN_DAYLIGHT_PAIRS } from './personal.js'
+import { MIN_CALIBRATION_PAIRS } from './personal.js'
 import ForecastExplanation from './ForecastExplanation.jsx'
 import TomorrowPlan from '../plans/TomorrowPlan.jsx'
 
@@ -89,48 +89,34 @@ function Overview({ estimate }) {
 }
 
 function Analysis({ estimate }) {
-  const { tomorrow_fatigue, factors, reference, weatherFactors, baseFatigue, weatherChange, personal } = estimate
+  const { baseFatigue, weatherFactors, weatherChange, personal, savedScore, tomorrow_fatigue } = estimate
+  const calibrated = personal.count >= MIN_CALIBRATION_PAIRS
   return <section className="method">
-    {estimate.savedScore != null && estimate.savedScore !== tomorrow_fatigue && <p>
-      {t('Previsió en desar el registre')} · {decimal.format(estimate.savedScore)} / 10. {t('El valor actual reflecteix les darreres dades disponibles.')}
+    <h2>{t('Com es calcula la puntuació?')}</h2>
+    <dl>
+      <div>
+        <dt>{t('Sis dades del registre')}</dt>
+        <dd>{decimal.format(baseFatigue ?? personal.before)} / 10</dd>
+      </div>
+      <div>
+        <dt>{t('Temps de la ciutat')}{estimate.projected && <small>{t('Ara → demà a les 18 h')}</small>}</dt>
+        <dd>{weatherFactors ? points.format(weatherChange) : t('Sense ajust')}</dd>
+      </div>
+      <div>
+        <dt>{t('Ajust personal')}<small>{calibrated
+          ? t('{n} comparacions').replace('{n}', personal.count)
+          : t('{n} de {min} comparacions').replace('{n}', personal.count).replace('{min}', MIN_CALIBRATION_PAIRS)}</small></dt>
+        <dd>{calibrated ? points.format(personal.bias) : t('Encara sense ajust')}</dd>
+      </div>
+      {personal.daylightChange != null && <div>
+        <dt>{t('Hores de llum')} · {decimal.format(personal.daylight)} h</dt>
+        <dd>{points.format(personal.daylightChange)}</dd>
+      </div>}
+    </dl>
+    {savedScore != null && savedScore !== tomorrow_fatigue && <p>
+      {t('Previsió en desar el registre')} · {decimal.format(savedScore)} / 10. {t('El valor actual reflecteix les darreres dades disponibles.')}
     </p>}
-    <ForecastExplanation estimate={estimate} />
-      <h2>{t("Com es calcula la puntuació?")}</h2>
-      <p>{t('Una regressió lineal entrenada amb dades simulades combina sis mesures. El signe indica si cada factor suma o resta punts.')}</p>
-      {weatherFactors
-        ? <p>{t("Base de sis dades ·")} {decimal.format(baseFatigue)} / 10<br />
-          {t("Ajust pel temps ·")} <strong>{points.format(weatherChange)} {t("punts")}</strong></p>
-        : <p className="prediction-context">{t("Previsió amb sis dades. Sense ajust pel temps.")}</p>}
-      <p className="prediction-context">
-        {t('Ajust personal')} · {personal.count >= MIN_CALIBRATION_PAIRS
-          ? <>{points.format(personal.bias)} {t(Math.abs(personal.bias) === 1 ? 'punt' : 'punts')} · {personal.count} {t('parelles de dies')}</>
-          : <>{personal.count}/{MIN_CALIBRATION_PAIRS} {t('parelles de dies')} · {t('Encara sense ajust')}</>}
-      </p>
-      {Number.isFinite(personal.daylight) && <p className="prediction-context">
-        {t(estimate.projected ? 'Hores de llum de demà' : 'Hores de llum')} · {decimal.format(personal.daylight)} h · {personal.daylightChange == null
-          ? t('Encara sense ajust') : points.format(personal.daylightChange) + ' ' + t('punts')}
-      </p>}
-      {estimate.projected && <p>{t('Temps actual i previsió de les 18 h a parts iguals')} {estimate.projected.day}.
-        {' '}{t('Ajust experimental sense validació clínica.')}</p>}
-      <p>{t("El model parteix de")} {decimal.format(reference)} {t("punts. Les aportacions s’arrodoneixen per mostrar-les.")}</p>
-      <dl className="result-list">{factors.map(({ key, contribution }) =>
-        <div key={key}><dt>{t(sixLabels[key])}</dt><dd>{points.format(contribution)}</dd></div>)}</dl>
-      {weatherFactors && <>
-        <h3>{t("Ajust pel temps de la ciutat")}</h3>
-        {estimate.projected && <p>{t('Ara → demà a les 18 h')}</p>}
-        <dl className="result-list">{weatherFactors.map(({ key, value, contribution, forecastValue }) =>
-          <div key={key}><dt>{t(labels[key])} · {factorValue({ key, value })}
-            {forecastValue != null && ' → ' + factorValue({ key, value: forecastValue })}</dt>
-            <dd>{points.format(contribution)}</dd></div>)}</dl>
-        <p>{t("Sumem les quatre aportacions a la base abans d’arrodonir. El resultat es limita a 1–10.")}</p>
-      </>}
-      <p>{t('Abans de la personalització')} · {decimal.format(personal.before)} / 10</p>
-      <h3>{t('Ajust personal')}</h3>
-      <p>{t('Comparem les estimacions dels últims 90 dies amb la fatiga registrada l’endemà. Les escales antigues no compten.')}</p>
-      <p>{t('A partir de set parelles, sumem les diferències entre la fatiga registrada i la prevista i dividim el total pel nombre de parelles més set. L’ajust es limita a un punt en cada sentit.')}</p>
-      {Number.isFinite(personal.daylight) && <p>{t('Per estimar l’efecte de la llum calen dies amb durades diferents i almenys')}
-        {' '}{MIN_DAYLIGHT_PAIRS} {t('parelles de dies')} · {personal.daylightCount} {t('disponibles')}</p>}
-    <p>{t("Model entrenat amb dades simulades. Pot subestimar la fatiga alta. No té validació clínica.")}</p>
+    <p>{t('El model usa dades simulades i pot subestimar la fatiga alta. Les xifres són arrodonides.')}</p>
   </section>
 }
 
@@ -194,7 +180,6 @@ export default function Prediction({ profile, today, authorized, children, weath
       <summary><Icon name="history" size={20} />{t('Anàlisi i mètode')}</summary>
       {estimate?.status === 'estimated' && <Analysis estimate={estimate} />}
       {children}
-      <a className="prediction-link" href="#historial">{t('Compara les previsions i explora els patrons')}</a>
       <details className="prediction-details" onToggle={event => {
         // Decrypt the full symptom history only when requested.
         if (event.currentTarget.open) setLoadSymptoms(true)
@@ -202,6 +187,7 @@ export default function Prediction({ profile, today, authorized, children, weath
         <summary>{t('Altres símptomes al vespre')}</summary>
         {loadSymptoms && <OtherSymptoms profile={profile} today={today} />}
       </details>
+      <a className="prediction-link" href="#historial">{t('Compara les previsions i explora els patrons')}<Icon name="arrow" size={18} /></a>
     </details>}
     {authorized && <details hidden={!current} className="prediction-details plan-toggle">
       <summary><Icon name="pen" size={20} />{t('Pla per a demà')}</summary>

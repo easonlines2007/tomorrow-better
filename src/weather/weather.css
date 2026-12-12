@@ -1,5 +1,3 @@
-.weather-card { margin-top: 22px; padding: clamp(18px, 3vw, 30px); border: 1px solid var(--line); border-radius: 14px; background: #fffef9; }
-.weather-card h2 { margin-bottom: 8px; }
 .weather-source { color: #3d654a; font-weight: 650; }
 .weather-measures { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; padding-block: 14px; border-block: 1px solid var(--line); margin: 16px 0 10px; }
 .weather-measures dt, .weather-caption, .weather-times { color: #515c51; font-size: .85rem; }
