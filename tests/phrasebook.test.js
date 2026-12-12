@@ -5,6 +5,7 @@ import { forgetPhrasebook, learnFromCheckIn, loadPhrasebook } from '../src/assis
 import { createProfile, setConsent } from '../src/profiles/profileStore.js'
 import { addLessons, lessonsFromCheckIn, lookupPhrases, MAX_PHRASES, phraseKey } from '../src/assistant/phrasebook.js'
 import { fieldsHeardIn, suggestFromText } from '../src/assistant/suggestions.js'
+import { readCheckInText } from '../src/assistant/localReader.js'
 
 const EMPTY = { symptoms: null, fatigue: null, sleep: null, stress: null, activity: null }
 const learn = (book, session) => addLessons(book, lessonsFromCheckIn(session, fieldsHeardIn(book)))
@@ -43,6 +44,19 @@ test('nothing is learnt when it is unclear which words meant which answer', () =
   assert.equal(learn(null, { transcript: 'No puc més', before: EMPTY, suggested: {}, saved: { ...EMPTY, fatigue: 4, stress: 2 } }), null)
   // Answers given before speaking are not lessons.
   assert.equal(learn(null, { transcript: 'No puc més', before: { ...EMPTY, fatigue: 4 }, suggested: {}, saved: { ...EMPTY, fatigue: 4 } }), null)
+})
+
+test('Chinese and English phrases are learnt too', () => {
+  assert.equal(phraseKey('今天，我觉得'), null)
+  assert.equal(readCheckInText('我不觉得累').fatigue, null)
+  assert.equal(phraseKey('我觉得浑身不对劲'), '浑身不对劲')
+  const book = learn(null, { transcript: '今天浑身不对劲', before: EMPTY, suggested: {}, saved: { ...EMPTY, fatigue: 3, symptoms: ['fatigue'] } })
+  assert.deepEqual(book.entries, [{ phrase: '浑身不对劲', field: 'fatigue', value: 3 }])
+  assert.equal(suggestFromText('唉，又是浑身不对劲的一天', book).answers.fatigue, 3)
+
+  const english = learn(null, { transcript: 'Today I feel like a zombie', before: EMPTY, suggested: {}, saved: { ...EMPTY, fatigue: 4 } })
+  assert.deepEqual(english.entries, [{ phrase: 'a zombie', field: 'fatigue', value: 4 }])
+  assert.equal(suggestFromText('honestly I feel like a zombie', english).answers.fatigue, 4)
 })
 
 test('learnt symptoms join the ones the rules heard', () => {

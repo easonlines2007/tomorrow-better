@@ -36,15 +36,15 @@ export const READING_SCHEMA = {
   required: [...fields, 'evidence'],
 }
 
-export const SYSTEM_PROMPT = `You fill in a daily check-in for a person with multiple sclerosis from what they said, in Catalan or Spanish.
+export const SYSTEM_PROMPT = `You fill in a daily check-in for a person with multiple sclerosis from what they said, in Catalan, Spanish, English or Chinese.
 Answer only what the person clearly said. If a question was not mentioned, answer "unknown" (or [] for symptoms). Never guess.
-Watch for negations: "no tinc dolor" / "no me duele" means no pain.
+Watch for negations: "no tinc dolor" / "no me duele" / "it doesn't hurt" / "不疼" means no pain.
 - fatigue today: "0" none, "1" a little, "2" moderate, "3" a lot, "4" exhausted or cannot get up.
 - sleep last night: "bad", "regular" or "good".
 - stress today: "low", "moderate" or "high".
 - activity today: "low" (stayed in, rested in bed or on the sofa), "moderate" (a walk, errands, housework), "high" (sport, gym, long walk).
 - symptoms: "fatigue", "pain", "tingling" (pins and needles, numbness), "stiffness" (rigidity, spasms), "other" (dizziness, blurred vision, balance problems). Use ["none"] only if they said they have no symptoms.
-For every answer that is not "unknown", add an evidence item that copies the person's exact words.`
+For every answer that is not "unknown", add an evidence item that copies the person's exact words, in their language.`
 
 // The model can be wrong, so its answers are kept only when the words it
 // quotes were really said, and only fill questions the other readers left empty.
@@ -53,10 +53,17 @@ export function readingFromModel(output, transcript) {
   try { parsed = JSON.parse(output) } catch { return null }
   if (!parsed || typeof parsed !== 'object') return null
   const said = ` ${normalize(transcript).replace(/[^a-z0-9']+/g, ' ')} `
+  const saidChinese = normalize(transcript).replace(/[^㐀-鿿]+/g, '')
+  // Words of three letters or more must each have been said; Chinese, which has
+  // no spaces, must appear as written.
   const quoted = field => (Array.isArray(parsed.evidence) ? parsed.evidence : []).find(item => {
     if (item?.field !== field || typeof item.quote !== 'string') return false
-    const words = normalize(item.quote).replace(/[^a-z0-9']+/g, ' ').split(' ').filter(word => word.length >= 3)
-    return words.length > 0 && words.every(word => said.includes(` ${word} `))
+    const normal = normalize(item.quote)
+    const words = normal.replace(/[^a-z0-9']+/g, ' ').split(' ').filter(word => word.length >= 3)
+    const chinese = normal.match(/[㐀-鿿]+/g) ?? []
+    return words.length + chinese.length > 0
+      && words.every(word => said.includes(` ${word} `))
+      && chinese.every(run => saidChinese.includes(run))
   })
 
   const reading = { symptoms: null, fatigue: null, sleep: null, stress: null, activity: null, evidence: [] }

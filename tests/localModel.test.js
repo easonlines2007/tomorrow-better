@@ -21,6 +21,16 @@ test('model answers are kept only when the quoted words were said', () => {
   assert.deepEqual(suggestionFromReading(reading).answers, { symptoms: ['tingling'], fatigue: 3, activity: 0 })
 })
 
+test('Chinese quotes must appear in what was said', () => {
+  const output = JSON.stringify({
+    symptoms: ['other'], fatigue: 'unknown', sleep: 'bad', stress: 'unknown', activity: 'unknown',
+    evidence: [{ field: 'symptoms', quote: '头有点晕' }, { field: 'sleep', quote: '一晚上没合眼' }],
+  })
+  const reading = readingFromModel(output, '今天头有点晕，昨晚还行')
+  assert.equal(reading.sleep, null)
+  assert.deepEqual(reading.symptoms, ['other'])
+})
+
 test('broken or unexpected output suggests nothing', () => {
   assert.equal(readingFromModel('not json', transcript), null)
   const reading = readingFromModel(JSON.stringify({ fatigue: '9', symptoms: ['fever'], evidence: [{ field: 'fatigue', quote: '' }] }), transcript)

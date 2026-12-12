@@ -38,8 +38,31 @@ test('levels, accents and case', () => {
   assert.deepEqual(readCheckInText('Tinc rigidesa i una mica de mareig').symptoms, ['stiffness', 'other'])
 })
 
+test('an English check-in, with its negations', () => {
+  assert.deepEqual(fields(readCheckInText('I am exhausted and my legs are tingling. I didn’t sleep well, but I am not stressed; I stayed at home.')),
+    { symptoms: ['tingling', 'fatigue'], fatigue: '4', sleep: 'bad', stress: 'low', activity: 'low' })
+  assert.deepEqual(fields(readCheckInText('I’m a bit tired, my back hurts. I slept well and went for a walk.')),
+    { symptoms: ['pain'], fatigue: '1', sleep: 'good', stress: null, activity: 'moderate' })
+  assert.equal(readCheckInText('I am not tired').fatigue, '0')
+  assert.equal(readCheckInText('Today I feel very tired').fatigue, '3')
+  assert.equal(readCheckInText('There is no pain').symptoms, null)
+  assert.deepEqual(readCheckInText('I have no symptoms').symptoms, ['none'])
+})
+
+test('a Chinese check-in, with its negations', () => {
+  assert.deepEqual(fields(readCheckInText('今天累得不行，腿发麻，昨晚没睡好，压力很大，一直躺在床上。')),
+    { symptoms: ['tingling', 'fatigue'], fatigue: '4', sleep: 'bad', stress: 'high', activity: 'low' })
+  assert.deepEqual(fields(readCheckInText('今天有点累但是头不疼，睡得很好，很放松，下午去散步了')),
+    { symptoms: null, fatigue: '1', sleep: 'good', stress: 'low', activity: 'moderate' })
+  assert.equal(readCheckInText('我不累').fatigue, '0')
+  assert.equal(readCheckInText('我今天没出门很累').fatigue, '3')
+  assert.equal(readCheckInText('我今天没出门很累').activity, 'low')
+  assert.deepEqual(readCheckInText('没有任何症状').symptoms, ['none'])
+  assert.equal(readCheckInText('有点麻烦').symptoms, null)
+})
+
 test('unrelated or empty speech suggests nothing', () => {
-  for (const text of ['', 'Hola, bon dia', 'Avui fa sol a Barcelona']) {
+  for (const text of ['', 'Hola, bon dia', 'Avui fa sol a Barcelona', 'Good morning', '你好，今天天气不错']) {
     assert.deepEqual(suggestFromText(text).answers, {})
   }
 })

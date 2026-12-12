@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { suggestFromText, suggestionFromReading } from './suggestions.js'
+import { assembleTranscript } from './speech.js'
 import { forgetPhrasebook, loadPhrasebook } from './phrasebookStore.js'
 import { askModel, deleteModel, loadModel, modelDownloaded, modelForDevice } from './localModel.js'
 
-const languages = [['ca-ES', 'Català'], ['es-ES', 'Castellano']]
+const languages = [['ca-ES', 'Català'], ['es-ES', 'Castellano'], ['en-GB', 'English'], ['zh-CN', '中文']]
 
 function recognitionClass() {
   return globalThis.SpeechRecognition ?? globalThis.webkitSpeechRecognition ?? null
@@ -49,28 +50,28 @@ export default function VoiceAssistant({ personId, onSuggest, disabled, bookVers
     listener.lang = language
     listener.continuous = true
     listener.interimResults = true
-    let finalText = ''
+    let heard = ''
+    let failed = false
     listener.onresult = event => {
-      let interim = ''
-      for (let i = event.resultIndex; i < event.results.length; i++) {
-        const piece = event.results[i][0].transcript
-        if (event.results[i].isFinal) finalText += piece + ' '
-        else interim += piece
-      }
-      setTranscript((finalText + interim).trim())
+      heard = assembleTranscript(event.results)
+      setTranscript(heard)
     }
     listener.onerror = event => {
-      if (!mounted.current) return
+      if (!mounted.current || event.error === 'aborted') return
+      failed = true
       setMessage(event.error === 'not-allowed'
         ? 'Cal permetre el micròfon al navegador per parlar amb l’assistent.'
-        : 'No s’ha pogut reconèixer la veu. Pots tornar-ho a provar o escriure.')
+        : event.error === 'no-speech'
+          ? 'No t’he sentit. Torna-ho a provar més a prop del micròfon o escriu-ho.'
+          : 'No s’ha pogut reconèixer la veu. Pots tornar-ho a provar o escriure.')
     }
     listener.onend = () => {
       recognition.current = null
       if (!mounted.current) return
       setPhase('review')
       // Fill straight away so a tired patient needs no extra tap; the text stays editable.
-      if (finalText.trim()) read(finalText.trim())
+      if (heard) read(heard)
+      else if (!failed) setMessage('No t’he sentit. Torna-ho a provar o escriu com et trobes.')
     }
     recognition.current = listener
     setTranscript('')

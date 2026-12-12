@@ -1,5 +1,5 @@
 import { SCALES, SYMPTOMS } from '../diary/answers.js'
-import { clauses, normalize } from './localReader.js'
+import { CJK, clauses, normalize } from './localReader.js'
 
 // The patient's own expressions, learnt on the device from their corrections:
 // "avui no puc més" followed by a manual "Fatiga 4" teaches that phrase.
@@ -7,16 +7,24 @@ import { clauses, normalize } from './localReader.js'
 // form's answer: an option index, or a symptom ('none' for "Cap símptoma").
 
 export const MAX_PHRASES = 200
-const FILLER = /^(avui|hoy|doncs|pues|bueno|be|mira|la veritat es que|la verdad es que|es que|crec que|creo que|em sembla que|me parece que) /
+const FILLER = /^(avui|hoy|doncs|pues|bueno|be|mira|la veritat es que|la verdad es que|es que|crec que|creo que|em sembla que|me parece que|today|well|so|honestly|i think|i feel like) /
+const CJK_FILLER = /^(今天|今日|嗯|那个|我觉得|我感觉|感觉|就是)/
 
 // Learnt phrases are compared as plain words, so punctuation, accents and
-// opening fillers ("avui", "doncs") do not stop a match.
+// opening fillers ("avui", "today", "今天") do not stop a match. Chinese has no
+// spaces, so its phrases are kept as runs of characters.
 export function phraseKey(clause) {
-  let key = normalize(clause).replace(/[^a-z0-9']+/g, ' ').trim()
-  for (let i = 0; i < 3 && FILLER.test(key); i++) key = key.replace(FILLER, '')
+  let key = normalize(clause).replace(/[^a-z0-9'㐀-鿿]+/g, ' ').trim()
+  for (let i = 0; i < 3 && (FILLER.test(key) || CJK_FILLER.test(key)); i++) key = key.replace(FILLER, '').replace(CJK_FILLER, '').trim()
+  if (CJK.test(key)) {
+    const chinese = key.replace(/\s+/g, '')
+    return chinese.length >= 2 && chinese.length <= 30 ? chinese : null
+  }
   const words = key.split(' ').filter(Boolean)
   return words.length >= 2 && words.length <= 12 ? words.join(' ') : null
 }
+
+const contains = (key, phrase) => CJK.test(phrase) ? key.includes(phrase) : ` ${key} `.includes(` ${phrase} `)
 
 const symptomOrder = value => value === 'none' ? -1 : SYMPTOMS.findIndex(option => option.value === value)
 
@@ -30,7 +38,7 @@ export function lookupPhrases(book, text) {
     const key = phraseKey(clause)
     if (!key) continue
     for (const { phrase, field, value } of entries) {
-      if (!` ${key} `.includes(` ${phrase} `)) continue
+      if (!contains(key, phrase)) continue
       if (field === 'symptoms') {
         symptoms.add(value)
         evidence.symptoms ??= clause.slice(0, 80)
