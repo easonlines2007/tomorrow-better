@@ -2,6 +2,10 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { madridCalendarDay, profileInstant } from '../calendar.js'
 import { EMPTY_ANSWERS, SCALES, SYMPTOMS } from './answers.js'
 import { getDiaryDay, saveDiaryDay } from './diaryStore.js'
+import VoiceNotes from './VoiceNotes.jsx'
+import VoiceAssistant from '../assistant/VoiceAssistant.jsx'
+import { learnFromCheckIn } from '../assistant/phrasebookStore.js'
+import { isConsentGranted } from '../consent/permissions.js'
 import './checkIn.css'
 
 const timeFormat = new Intl.DateTimeFormat('ca-ES', { timeZone: 'Europe/Madrid', timeStyle: 'short' })
@@ -16,7 +20,7 @@ function Choice({ type, name, checked, onChange, children }) {
   )
 }
 
-function Question({ field, title, value, onOmit, children }) {
+function Question({ field, title, value, onOmit, suggestion, children }) {
   const group = useRef(null)
   function omit() {
     // The omit button disappears. Keep keyboard navigation in the same question.
@@ -24,14 +28,19 @@ function Question({ field, title, value, onOmit, children }) {
     onOmit()
   }
   return (
-    <fieldset ref={group} className="diary-question" aria-labelledby={`question-${field}`}
-      aria-describedby={field === 'fatigue' ? 'fatigue-range' : undefined}>
+    <fieldset ref={group} className={`diary-question${suggestion !== undefined ? ' suggested' : ''}`}
+      aria-labelledby={`question-${field}`}
+      aria-describedby={[field === 'fatigue' && 'fatigue-range', suggestion !== undefined && `suggestion-${field}`]
+        .filter(Boolean).join(' ') || undefined}>
       <div className="question-heading">
         <strong id={`question-${field}`}>{title}</strong>
         {value !== null
           ? <button type="button" className="omit-answer" aria-label={`Omet ${title}`} onClick={omit}>Omet</button>
           : <small>Sense resposta</small>}
       </div>
+      {suggestion !== undefined && <p className="suggestion-hint" id={`suggestion-${field}`}>
+        Proposta de l’assistent{suggestion && <> · «{suggestion}»</>}
+      </p>}
       {children}
     </fieldset>
   )
@@ -54,6 +63,11 @@ function DiaryForm({ profile, onSaved, onReload, onReceipt, feedback }) {
   const [answers, setAnswers] = useState(EMPTY_ANSWERS)
   const [phase, setPhase] = useState('loading')
   const [message, setMessage] = useState('')
+  const [suggested, setSuggested] = useState({})
+  const [bookVersion, setBookVersion] = useState(0)
+  const answersRef = useRef(answers)
+  answersRef.current = answers
+  const assisted = useRef(null)
   const mounted = useRef(false)
   const saving = useRef(false)
   const receipt = useRef(null)
@@ -109,7 +123,34 @@ function DiaryForm({ profile, onSaved, onReload, onReceipt, feedback }) {
 
   function answer(field, value) {
     setAnswers(previous => ({ ...previous, [field]: value }))
+    // Once the patient touches an answer it is theirs, not the assistant's.
+    setSuggested(({ [field]: _, ...rest }) => rest)
     setMessage('')
+  }
+
+  // Suggestions only fill the form; nothing is stored until the patient saves.
+  // With onlyEmpty (the slower on-device model) answers already there stay.
+  function suggest({ answers: proposed, evidence }, transcript, { onlyEmpty = false, fromInterview = false } = {}) {
+    const current = answersRef.current
+    const fields = Object.keys(proposed).filter(field => !onlyEmpty || current[field] === null)
+    if (!fields.length) return 0
+    const picked = Object.fromEntries(fields.map(field => [field, proposed[field]]))
+    // Remembered so that, after saving, the assistant can learn from the patient's corrections.
+    // Short interview replies ("3") teach nothing, but count as the assistant's, not the patient's.
+    if (fromInterview) {
+      if (assisted.current) assisted.current = { ...assisted.current, suggested: { ...assisted.current.suggested, ...picked } }
+    } else {
+      assisted.current = {
+        transcript,
+        before: assisted.current?.before ?? current,
+        suggested: { ...assisted.current?.suggested, ...picked },
+      }
+    }
+    answersRef.current = { ...current, ...picked }
+    setAnswers(previous => ({ ...previous, ...picked }))
+    setSuggested(previous => ({ ...previous, ...Object.fromEntries(fields.map(field => [field, evidence[field] ?? ''])) }))
+    setMessage('')
+    return fields.length
   }
 
   function toggleSymptom(value) {
@@ -131,8 +172,17 @@ function DiaryForm({ profile, onSaved, onReload, onReceipt, feedback }) {
       pendingReceipt.current = { revision: current, firstSave: latest === null }
       setLatest(current)
       setAnswers(current.answers)
+      setSuggested({})
       setPhase('ready')
       onSaved()
+      if (assisted.current) {
+        const session = { ...assisted.current, saved: current.answers }
+        assisted.current = null
+        // Learning is a bonus: a failure here never affects the saved record.
+        learnFromCheckIn(personId, session)
+          .then(learnt => { if (learnt && mounted.current) setBookVersion(n => n + 1) })
+          .catch(() => {})
+      }
     } catch (cause) {
       if (!mounted.current) return
       setMessage(errorText(cause))
@@ -152,8 +202,13 @@ function DiaryForm({ profile, onSaved, onReload, onReceipt, feedback }) {
   return (
     <form className="diary-form" onSubmit={save}>
       <p className="diary-date"><time dateTime={day}>{dayFormat.format(new Date(day + 'T12:00:00Z'))}</time> · Pots ometre qualsevol resposta.</p>
+      {isConsentGranted(profile, 'assistant')
+        ? <VoiceAssistant personId={personId} onSuggest={suggest} disabled={phase !== 'ready'} bookVersion={bookVersion} />
+        : <p className="diary-date">Vols omplir-lo parlant? Activa l’<a href="#permisos">assistent de veu</a>.</p>}
+      <VoiceNotes profile={profile} day={day} />
       <fieldset className="diary-fields" disabled={phase !== 'ready'} aria-label="Respostes d’avui">
-        <Question field="symptoms" title="Símptomes" value={answers.symptoms} onOmit={() => answer('symptoms', null)}>
+        <Question field="symptoms" title="Símptomes" value={answers.symptoms} suggestion={suggested.symptoms}
+          onOmit={() => answer('symptoms', null)}>
           <div className="diary-choices symptom-choices">
             <Choice type="checkbox" checked={answers.symptoms?.length === 0}
               onChange={() => answer('symptoms', answers.symptoms?.length === 0 ? null : [])}>Cap símptoma</Choice>
@@ -164,7 +219,8 @@ function DiaryForm({ profile, onSaved, onReload, onReceipt, feedback }) {
           </div>
         </Question>
         {SCALES.map(({ key, title, options }) => (
-          <Question key={key} field={key} title={title} value={answers[key]} onOmit={() => answer(key, null)}>
+          <Question key={key} field={key} title={title} value={answers[key]} suggestion={suggested[key]}
+            onOmit={() => answer(key, null)}>
             <div className={`diary-choices scale-choices ${key === 'fatigue' ? 'numeric-choices' : ''}`}>
               {options.map((label, index) => (
                 <Choice key={label} type="radio" name={key} checked={answers[key] === index}

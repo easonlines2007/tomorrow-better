@@ -37,6 +37,30 @@
 .diary-status { margin-top: 6px; color: #355743; font-size: .92rem; }
 .diary-receipt { scroll-margin-bottom: max(12px, env(safe-area-inset-bottom)); }
 .diary-locked { margin-top: 16px; }
+.voice-notes { margin: 4px 0 12px; padding: 12px 14px; border: 1px solid #bdc5b5; border-radius: 10px; background: #fffef9; }
+.voice-notes h2 { margin: 0; font-size: 1.05rem; }
+.voice-notes h3 { margin: 10px 0 4px; font-size: .95rem; }
+.voice-notes p { margin: 4px 0; color: #515c51; font-size: .9rem; line-height: 1.4; }
+.voice-record { width: 100%; min-height: 56px; font-size: 1.05rem; }
+.voice-record.recording { background: #80392d; border-color: #80392d; }
+.voice-note-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.voice-note { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 8px; font-size: .88rem; }
+.voice-note audio { grid-column: 1 / -1; grid-row: 2; width: 100%; height: 40px; }
+.assistant-language { display: flex; align-items: center; gap: 8px; margin: 6px 0; font-size: .9rem; }
+.assistant-language select { min-height: 36px; }
+.assistant-transcript { font-style: italic; }
+.assistant-text-label { display: block; margin-top: 10px; font-size: .9rem; font-weight: 600; }
+.voice-assistant textarea { width: 100%; box-sizing: border-box; margin-top: 4px; padding: 8px; font: inherit; border: 1px solid #bdc5b5; border-radius: 8px; }
+.diary-question.suggested { margin-inline: -8px; padding-inline: 8px; border-radius: 10px; background: #f4ecd2; outline: 2px dashed #b08a2e; outline-offset: -2px; }
+.suggestion-hint { margin: 0 0 4px; font-size: .82rem; color: #6b5218; }
+.assistant-free { width: 100%; margin-top: 8px; background: #fffef9; color: #24452f; }
+.assistant-interview { margin-top: 6px; }
+.assistant-step { font-size: .8rem !important; text-transform: uppercase; letter-spacing: .04em; }
+.voice-assistant .assistant-question { margin: 4px 0 6px; font-size: 1.1rem; line-height: 1.4; color: #1f2b22; font-weight: 600; }
+.assistant-extras { margin-top: 10px; padding-top: 8px; border-top: 1px solid #e2e5dc; }
+.assistant-extras progress { width: 100%; height: 12px; }
+.assistant-extras label { display: block; font-size: .9rem; }
+.text-button { padding: 4px 2px; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
 
 @media (max-width: 719px) {
   .diary-action { width: 100%; }
