@@ -1,8 +1,22 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40">
-  <rect width="40" height="40" rx="12" fill="#204b3c"/>
-  <g fill="#f3ce71">
-    <path d="M12 19a8 8 0 0 1 16 0z"/>
-    <path d="M19 6h2v3h-2zm10 5 1.5 1.5-2.2 2.2-1.5-1.5zm-19 0 2.2 2.2-1.5 1.5-2.2-2.2z"/>
-  </g>
-  <path fill="#faf6df" d="M6.5 21c4.8-.9 9.5.2 12.5 2.5v9c-3.1-2.2-7.6-3.4-12.5-2.6zm27 0c-4.8-.9-9.5.2-12.5 2.5v9c3.1-2.2 7.6-3.4 12.5-2.6z"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <title>Demà, millor</title>
+  <defs>
+    <linearGradient id="forest" x2=".8" y2="1">
+      <stop stop-color="#24604c"/>
+      <stop offset="1" stop-color="#103e35"/>
+    </linearGradient>
+    <linearGradient id="dawn" x2=".2" y2="1">
+      <stop stop-color="#ffe294"/>
+      <stop offset="1" stop-color="#ffac46"/>
+    </linearGradient>
+    <clipPath id="horizon">
+      <path d="M18 0H111V42Q78 44 63 67Q48 45 18 45Z"/>
+    </clipPath>
+  </defs>
+  <rect width="128" height="128" rx="36" fill="url(#forest)"/>
+  <circle clip-path="url(#horizon)" cx="60" cy="46" r="23" fill="url(#dawn)"/>
+  <path fill="#fff3c9" d="M96 15Q98 28 109 30Q98 32 96 44Q94 32 83 30Q94 28 96 15Z"/>
+  <path fill="#fff9e6" d="M20 52C47 53 62 68 62 93V105C33 93 20 80 20 52Z"/>
+  <path fill="#bbdf9f" d="M68 92C66 68 84 51 108 49C108 74 92 94 66 105Z"/>
+  <path fill="#76b994" d="M66 105Q81 78 108 49C108 74 92 94 66 105Z"/>
 </svg>
