@@ -90,9 +90,11 @@ export function setConsent(personId, purpose, enabled) {
       decidedAt: new Date().toISOString(),
     })
     if (purpose === 'diary' && enabled) initializeDemoDiary(profile, profileStore.transaction)
+    // Withdrawing the assistant also forgets the expressions it learnt.
+    if (purpose === 'assistant' && !enabled) profileStore.transaction.objectStore('profileData').delete([personId, 'phrasebook'])
     profileStore.put(profile)
     return personId
-  }, purpose === 'diary' && enabled ? ['diaryDays'] : [])
+  }, purpose === 'diary' && enabled ? ['diaryDays'] : purpose === 'assistant' && !enabled ? ['profileData'] : [])
 }
 
 export async function hasConsent(personId, purpose) {

@@ -49,8 +49,8 @@ const NEGATION = /\b(no|ni|tampoc|tampoco|sense|sin|gens|nada|mai|nunca)\b/
 
 // Splitting at punctuation and "i / y / però / pero" keeps a negation from
 // leaking into the next part ("estic cansada però no tinc dolor").
-function clauses(text) {
-  return text.split(/[.,;:!?\n]+|\s(?:i|y|pero|però|perque|perquè|porque)\s/i)
+export function clauses(text) {
+  return String(text ?? '').split(/[.,;:!?\n]+|\s(?:i|y|pero|però|perque|perquè|porque)\s/i)
     .map(part => part.trim()).filter(Boolean)
 }
 

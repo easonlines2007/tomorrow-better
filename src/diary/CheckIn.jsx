@@ -4,6 +4,7 @@ import { EMPTY_ANSWERS, SCALES, SYMPTOMS } from './answers.js'
 import { getDiaryDay, saveDiaryDay } from './diaryStore.js'
 import VoiceNotes from './VoiceNotes.jsx'
 import VoiceAssistant from '../assistant/VoiceAssistant.jsx'
+import { learnFromCheckIn } from '../assistant/phrasebookStore.js'
 import { isConsentGranted } from '../consent/permissions.js'
 import './checkIn.css'
 
@@ -63,6 +64,10 @@ function DiaryForm({ profile, onSaved, onReload, onReceipt, feedback }) {
   const [phase, setPhase] = useState('loading')
   const [message, setMessage] = useState('')
   const [suggested, setSuggested] = useState({})
+  const [bookVersion, setBookVersion] = useState(0)
+  const answersRef = useRef(answers)
+  answersRef.current = answers
+  const assisted = useRef(null)
   const mounted = useRef(false)
   const saving = useRef(false)
   const receipt = useRef(null)
@@ -124,10 +129,23 @@ function DiaryForm({ profile, onSaved, onReload, onReceipt, feedback }) {
   }
 
   // Suggestions only fill the form; nothing is stored until the patient saves.
-  function suggest({ answers: proposed, evidence }) {
-    setAnswers(previous => ({ ...previous, ...proposed }))
-    setSuggested(previous => ({ ...previous, ...evidence }))
+  // With onlyEmpty (the slower on-device model) answers already there stay.
+  function suggest({ answers: proposed, evidence }, transcript, { onlyEmpty = false } = {}) {
+    const current = answersRef.current
+    const fields = Object.keys(proposed).filter(field => !onlyEmpty || current[field] === null)
+    if (!fields.length) return 0
+    const picked = Object.fromEntries(fields.map(field => [field, proposed[field]]))
+    // Remembered so that, after saving, the assistant can learn from the patient's corrections.
+    assisted.current = {
+      transcript,
+      before: assisted.current?.before ?? current,
+      suggested: { ...assisted.current?.suggested, ...picked },
+    }
+    answersRef.current = { ...current, ...picked }
+    setAnswers(previous => ({ ...previous, ...picked }))
+    setSuggested(previous => ({ ...previous, ...Object.fromEntries(fields.map(field => [field, evidence[field] ?? ''])) }))
     setMessage('')
+    return fields.length
   }
 
   function toggleSymptom(value) {
@@ -152,6 +170,14 @@ function DiaryForm({ profile, onSaved, onReload, onReceipt, feedback }) {
       setSuggested({})
       setPhase('ready')
       onSaved()
+      if (assisted.current) {
+        const session = { ...assisted.current, saved: current.answers }
+        assisted.current = null
+        // Learning is a bonus: a failure here never affects the saved record.
+        learnFromCheckIn(personId, session)
+          .then(learnt => { if (learnt && mounted.current) setBookVersion(n => n + 1) })
+          .catch(() => {})
+      }
     } catch (cause) {
       if (!mounted.current) return
       setMessage(errorText(cause))
@@ -172,7 +198,7 @@ function DiaryForm({ profile, onSaved, onReload, onReceipt, feedback }) {
     <form className="diary-form" onSubmit={save}>
       <p className="diary-date"><time dateTime={day}>{dayFormat.format(new Date(day + 'T12:00:00Z'))}</time> · Pots ometre qualsevol resposta.</p>
       {isConsentGranted(profile, 'assistant')
-        ? <VoiceAssistant onSuggest={suggest} disabled={phase !== 'ready'} />
+        ? <VoiceAssistant personId={personId} onSuggest={suggest} disabled={phase !== 'ready'} bookVersion={bookVersion} />
         : <p className="diary-date">Vols omplir-lo parlant? Activa l’<a href="#permisos">assistent de veu</a>.</p>}
       <VoiceNotes profile={profile} day={day} />
       <fieldset className="diary-fields" disabled={phase !== 'ready'} aria-label="Respostes d’avui">

@@ -17,6 +17,14 @@
 - **验证**　`npm test` 通过，`tests/localReader.test.js` 用加泰罗尼亚语、西班牙语例句核对各档和否定。生产预览 375px：内置浏览器麦克风被拦截，转为文字框，输入例句后四项高亮预填。
 - **局限与来源**　只认得规则里的说法，换种说法会留空；真实手机语音识别准确度未测。代码与测试为 AI 生成的赛前练习代码。
 
+## 补充 · 个人词典与手机端 AI 模型 · 2026-12-12 · 词典完成，模型待真机测
+
+- **目标与验收样例**　助手"越用越懂"，并可选用免费的手机端小模型听懂更多说法。患者说"Avui no puc més, he dormit bé"，助手只填睡眠；患者手动选疲劳 4 并保存后，下次说"Avui no puc més"应自动预填疲劳 4 和 Fatiga。
+- **个人词典**　[学习规则](../src/assistant/phrasebook.js)只在对应关系明确时学习：改正了某条预填（能追溯到唯一来源分句），或只有一句没听懂且只补填了一项。词典存在 `profileData` 的 `phrasebook` 区，跟随 `assistant` 授权；撤回授权或删除档案时一并删除，界面可"Oblida-les"。个人词典优先于通用规则，最多 200 条。
+- **手机端模型**　[WebLLM](../src/assistant/localModel.js) 在浏览器 WebGPU 上运行 Qwen2.5-1.5B-Instruct（Apache-2.0），首次从 Hugging Face 下载约 1 GB 后缓存在浏览器，文字不出设备。由患者手动选择下载；没有 WebGPU 时不显示。输出受 JSON schema 约束，引用原话必须真的出现在文字里，且只补规则和词典留空的题目。WebLLM 代码单独分块（约 6 MB），首页仍是 331 kB，离线缓存只在用到时才保存这部分（`scripts/offlineBuild.js`、`scripts/offlineWorker.js`）。
+- **验证**　`npm test` 59 项通过（新增 `tests/phrasebook.test.js` 7 项、`tests/localModel.test.js` 3 项，模型用替身引擎）。生产预览 375px：按验收样例保存后显示"Expressions teves apreses: 1"，重新输入后疲劳 4 和 Fatiga 自动预填；内置浏览器检测到 WebGPU，显示下载按钮。未实际下载模型，真实理解效果、手机速度和耗电未测。
+- **来源**　代码与测试为 AI 生成的赛前练习代码。
+
 ## 补充 · 语音备注 · 2026-12-12 · 本机完成，真机麦克风待测
 
 - **目标与验收样例**　症状较重、不便点选的患者可在签到页录一段不超过 2 分钟的语音，只保存在本机，并可回放、删除。门诊摘要只列出有语音备注的日期，不含音频。Laia 在演示日录一段 3 秒备注，摘要显示 `Dies amb nota de veu · 01/12`。

@@ -20,15 +20,18 @@ export function offlineBuild() {
       const worker = await readFile(new URL('./offlineWorker.js', import.meta.url), 'utf8')
       const hash = createHash('sha256').update(worker)
       const paths = []
+      const lazyPaths = []
       for (const file of files) {
         const path = relative(dir, file).split(/[\\/]/).map(encodeURIComponent).join('/')
-        paths.push(path)
+        // The optional on-device model's code is cached when first used, not installed for everyone.
+        ;(/^assets\/(local-model|modelWorker)-/.test(path) ? lazyPaths : paths).push(path)
         hash.update(path).update(await readFile(file))
       }
       const version = hash.digest('hex').slice(0, 20)
       const prefix = 'const cachePrefix = "dema-shell:" + self.registration.scope + ":";\n'
       await writeFile(output, prefix + 'const buildFingerprint = ' + JSON.stringify(version) +
-        ';\nconst buildAssets = ' + JSON.stringify(paths) + ';\n' + worker)
+        ';\nconst buildAssets = ' + JSON.stringify(paths) +
+        ';\nconst lazyAssets = ' + JSON.stringify(lazyPaths) + ';\n' + worker)
     },
   }
 }
