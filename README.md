@@ -1,57 +1,33 @@
-# Demà, millor｜项目介绍
+# Demà, millor
 
-中文 · [Español](README.es.md)
+[在线体验 · Live demo](https://tomorrow-better.vercel.app/) · [中文](#中文) · [English](#english)
 
-这是一个面向多发性硬化症患者的手机网页原型：记录每天的状态，了解明天可能出现的疲劳，并计算家庭在等待补助期间承担的费用。界面默认使用加泰罗尼亚语，右上角可切换英语，目前只用于合成数据和赛前练习。
+## 中文
 
-## 可以做什么
+**Demà, millor** 是我们为这次 Hackathon 开发的移动端健康日记，帮助多发性硬化症患者记录今天的感受、安排明天的活动，也让家人了解照护带来的时间和经济成本。
 
-- **每日记录**：填写疲劳（1–10）和压力（1–5），填写或核对睡眠时长、静息心率、步数和腕温偏差。症状可以选填。
-- **天气和预测**：首次填完六项即可估计明晚疲劳（1–10）、与今天的分差和各项贡献。授权后使用城市当前和明日 18 时的气温、湿度、气压和最大六小时温差。个人日照调整需要足够的历史数据。其他症状的独立模型仍可在授权后使用城市天气。
-- **明日安排**：自己保存、修改或取消一项明天的活动或休息。
-- **家庭账本**：按日期查看支出、垫付、报销、净自付和照护时间。可按自填时薪估算照护价值，单独对照 60 天审批目标。
-- **辅助签到** 在底部“更多”开启大控件后，可用一个按键选择疲劳、压力和症状。有匹配的本机语音时可选朗读。
-- **分享**：打印门诊摘要；另行授权后，可导出合成数据 CSV。
+- **今日记录**　用语音或点选记录疲劳、压力和症状，回顾近期变化，生成就诊摘要。
+- **疲劳预测**　结合日常记录和 Open-Meteo 天气数据，估计明晚的疲劳程度，查看主要影响因素。
+- **家庭开支**　追踪照护时间、家庭垫付和补助到账，了解实际自付金额。
 
-预测仅用于原型演示，合成数据回测不能证明临床有效性，也不能替代诊断或医疗决定。
+| 今日记录 | 疲劳预测 | 家庭开支 |
+| :---: | :---: | :---: |
+| ![语音助手与每日评分](docs/screenshots/zh-registre.png) | ![明晚疲劳估计与主要影响因素](docs/screenshots/zh-previsio.png) | ![家庭垫付、照护时间与报销](docs/screenshots/zh-comptes.png) |
 
-## 启动
+打开演示后，点击左上角切换语言，选择 **体验 Marc 的演示**。演示数据为模拟数据，预测未经临床验证。
 
-需要 Node.js 20.19+（20 系列）或 22.12+。在项目目录运行：
+## English
 
-```sh
-npm ci
-npm run dev -- --host 127.0.0.1 --port 5173 --strictPort
-```
+**Demà, millor** is a mobile-first health diary we built for this hackathon. It helps people with multiple sclerosis track how they feel today and plan for tomorrow. Families can also see how much time and money goes into care.
 
-打开 [开发首页](http://127.0.0.1:5173/)。完整的生产预览、Marc 演示和重置步骤见[演示手册](docs/DEMO.md)。档案保存在当前浏览器和地址下；开发和生产预览端口的数据不共用。
+- **Daily check-in** — Log fatigue, stress and symptoms by voice or tap, review trends and prepare a visit summary.
+- **Fatigue forecast** — Combine diary entries with Open-Meteo weather data to estimate tomorrow evening’s fatigue and see what influenced the estimate.
+- **Family expenses** — Track care hours, upfront payments and reimbursements to see what the family pays out of pocket.
 
-## 个人预测与本地存储
+| Daily check-in | Fatigue forecast | Family expenses |
+| :---: | :---: | :---: |
+| ![Voice assistant and daily ratings](docs/screenshots/en-registre.png) | ![Evening fatigue estimate and factors](docs/screenshots/en-previsio.png) | ![Care hours, payments and reimbursements](docs/screenshots/en-comptes.png) |
 
-首次选择空白日记或 Marc 演示，之后在“更多”里切换已保存档案。签到可选填热敏感、症状变化和持续情况，即时查看求助提示。日记、账本、档案和天气内容自动在当前浏览器加密。请使用本机回环地址或 HTTPS。密钥保存在同一浏览器，部分索引和导出文件可见。操作、限制与示例见[演示手册](docs/DEMO.md)。
+Use the top-left language menu, then select **Explore Marc’s demo**. The demo uses synthetic data. The forecast has not been clinically validated.
 
-## 预测复盘
-
-Marc 完成签到后进入历史，切换到 30 天查看个人关联。点一次模拟次日，再记录疲劳，历史会对比上次保存的预测和实际值。研究 CSV 可按次增选六项原始输入、预测和误差，天气相关数据另选。组合模型对照命令为 `npm run backtest:combined`。原始测试集缺少配套天气，组合回测使用独立模拟天气做压力测试。
-
-## 六项预测示例
-
-在[选择页](http://127.0.0.1:5173/#inici)选 Marc。默认模拟天气下，疲劳 6、压力 4，睡眠 7.8 小时、静息心率 62、5800 步、腕温偏差 −0.2 °C。明晚预测为 **6.2/10**。预测页下方可以改用 Open-Meteo。重置演示会恢复样例，保留权限。
-
-空白日记只开启日记权限。六项都为空，可以只记症状。要复演无天气的首次预测，手填疲劳 6、压力 4、睡眠 5.5、静息心率 78、12600 步和腕温偏差 0.6，保存后应显示 **6.8/10**。未接入实际腕表。
-
-## 现在做到哪里
-
-M01–M21、P0、P1 和 P2 已完成本机验收。次日晚间预测的合成回测与复现步骤见[开发日志](docs/BUILD_LOG.md)。五人独立签到试用目前为 **0/5**，实体手机、真实读屏及真机断网仍待验证。
-
-## 找文件
-
-| 我想了解 | 看这里 |
-|---|---|
-| 功能如何使用、怎么演示 | [演示手册](docs/DEMO.md) |
-| 做过什么、下一步做什么 | [开发日志](docs/BUILD_LOG.md) |
-| 模块的原定目标与验收 | [开发路线图](docs/BUILD_PLAN.md) |
-| 如何组织五人试用 | [试用手册](docs/TRIAL.md) 和[记录表](output/pdf/prova-de-registre.pdf) |
-| 代码与开发约定 | [AGENTS.md](AGENTS.md)；应用代码在 `src/`，测试在 `tests/` |
-
-代码、测试及插图是 AI 辅助或生成的赛前练习素材。赛题原文见 [Hospital del Mar 赛题](https://www.fib.upc.edu/ca/la-marato)；正式参赛时应核对[主办方条款](https://bitsxlamarato.fib.upc.edu/mybits/terms_and_conditions/)并如实标注来源。
+*AI 辅助开发的原型 · Prototype developed with AI assistance.*
