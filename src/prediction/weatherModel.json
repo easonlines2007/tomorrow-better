@@ -1,0 +1,29 @@
+{
+  "samples": 124,
+  "terms": [
+    {
+      "key": "temperatureC",
+      "center": 20.652419354838703,
+      "scale": 4.370621564079826,
+      "weight": 0.6308064581568209
+    },
+    {
+      "key": "relativeHumidityPct",
+      "center": 58.70967741935484,
+      "scale": 2.824929897926636,
+      "weight": 0.03668113733947798
+    },
+    {
+      "key": "surfacePressureHpa",
+      "center": 1003.0120967741935,
+      "scale": 4.989676321875637,
+      "weight": -0.14904537074679272
+    },
+    {
+      "key": "maxSixHourChangeC",
+      "center": 5.558870967741936,
+      "scale": 0.34524701226760623,
+      "weight": -0.12706057971609305
+    }
+  ]
+}

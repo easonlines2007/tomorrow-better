@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 330" fill="none">
+ <defs>
+  <linearGradient id="hill"><stop stop-color="#e9efdc"/><stop offset="1" stop-color="#9bad79"/></linearGradient>
+  <path id="sprig" d="M1 0Q-28-70-11-129M-6-27Q-47-29-47-69Q-10-60-6-27M-14-67Q-47-78-43-103Q-18-98-14-67M-13-93Q-26-123-3-148Q13-115-13-93M-14-53Q-14-86 23-98Q24-71-14-53M-4-10Q-3-57 37-54Q28-17-4-10"/>
+ </defs>
+ <style>
+  @media screen and (prefers-reduced-motion: no-preference) {
+    .sun { animation: sunrise 650ms cubic-bezier(.2,.72,.24,1); }
+    .clouds { animation: drift 760ms ease-out; }
+  }
+  @keyframes sunrise { from { transform: translateY(72px); opacity: .35; } }
+  @keyframes drift { from { transform: translateX(22px); } }
+ </style>
+ <g class="sun">
+ <circle cx="380" cy="142" r="77" fill="#ffbf51"/>
+ <path d="M380 40V20m-72 47-17-19m-14 66-26-5m200-43 16-18m15 63 22-6" stroke="#dc882c" stroke-width="6" stroke-linecap="round"/>
+ </g>
+ <path class="clouds" d="M136 141q29-32 58-19q23-47 64-11q35-9 54 17Z M448 156q13-19 35-17q24-29 53-4q22-4 30 18Z" fill="#fffdf3"/>
+ <path d="M0 330Q218 159 392 188T640 89V330" fill="url(#hill)"/>
+ <path d="M0 330Q160 184 381 247T640 150V330Z" fill="#799866"/>
+ <path d="M290 330Q393 225 640 198V330Z" fill="#416b50"/>
+ <path d="M341 330Q406 302 347 262T365 186Q263 222 308 263T160 330Z" fill="#fcdf97"/>
+ <g fill="#204b3c" stroke="#204b3c" stroke-width="3">
+  <use href="#sprig" transform="translate(561 338) rotate(-23) scale(1.13)"/>
+  <use href="#sprig" transform="translate(577 336) rotate(23) scale(1.5)"/>
+  <use href="#sprig" transform="translate(508 350) rotate(-50) scale(.8)"/>
+ </g>
+ <path d="M148 70q12-1 20 9 2-12 15-17m-70 40q9-2 16 6 3-10 12-12" stroke="#264e40" stroke-width="3.5" stroke-linecap="round"/>
+</svg>

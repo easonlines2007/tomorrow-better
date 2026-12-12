@@ -4,7 +4,7 @@ import { generateDemoDiary, generateDemoWeather, getScenario } from './scenarios
 export function demoPredictionData(scenarioId, weatherEnabled) {
   const { id: personId } = getScenario(scenarioId)
   return {
-    profile: { personId, demo: { scenarioId }, consentDecisions: [
+    profile: { personId, weatherCityId: 'demo', demo: { scenarioId }, consentDecisions: [
       { purpose: 'diary', enabled: true, version: CONSENT_VERSION },
       { purpose: 'weather', enabled: weatherEnabled, version: CONSENT_VERSION },
     ] },

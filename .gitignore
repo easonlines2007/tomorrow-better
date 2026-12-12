@@ -3,3 +3,9 @@ dist/
 release/
 .DS_Store
 __pycache__/
+
+# Local patient research data and tools; never commit raw records.
+/tomorrow-better-patient-research/
+
+# Local browser test screenshots and session traces.
+/output/playwright/

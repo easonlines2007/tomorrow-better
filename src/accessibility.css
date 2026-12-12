@@ -1,0 +1,19 @@
+main.large-controls { overflow-wrap: anywhere; }
+main.large-controls :is(button, summary, select, input:not([type=checkbox],[type=radio]), .diary-choice span, .consent-back, .primary-link) {
+  min-height: 60px; font-size: 1.08rem; max-width: 100%; touch-action: manipulation;
+}
+main.large-controls :is(button, select, input:not([type=checkbox],[type=radio])) { min-width: min(60px, 100%); }
+main.large-controls .diary-choices { gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); }
+main.large-controls .rating-grid { grid-template-columns: repeat(auto-fit, minmax(min(65px, 100%), 1fr)); }
+main.large-controls .form-actions { gap: 12px; }
+main.large-controls :focus-visible, main.large-controls .diary-choice input:focus-visible + span,
+main.large-controls .menu-list button:focus-visible { outline: 4px solid #164caf; outline-offset: 3px; }
+.large-controls .switch-input { padding: 14px; }
+.large-controls .switch-input .switch-target {
+  width: 100%; min-height: 100px; background: #204b3c; color: white;
+  font-size: 1.35rem; touch-action: manipulation; overflow-wrap: anywhere;
+}
+.switch-input .switch-target span { display: block; font-size: 1rem; font-weight: 500; }
+.switch-input label { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.switch-input input[type=checkbox] { width: 32px; height: 32px; }
+.switch-input select { flex: 1; }

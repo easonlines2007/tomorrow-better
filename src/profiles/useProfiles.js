@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { clearProfile, createProfile, loadProfiles, selectProfile, setConsent } from './profileStore.js'
-import { loadDemo, prepareCheckInTrial, resetDemo } from '../demo/demoStore.js'
+import { openPresentation, advanceDemoDay, prepareCheckInTrial, resetDemo } from '../demo/demoStore.js'
 import { selectWeatherCity } from '../weather/weatherStore.js'
 import { profileChannel } from '../database.js'
 
@@ -61,11 +61,12 @@ export function useProfiles() {
     busy,
     error,
     reload: () => run(loadProfiles),
-    create: () => run(createProfile),
+    create: () => run(createProfile, { startDiary: true }),
+    present: () => run(openPresentation),
     select: personId => run(selectProfile, personId),
     toggle: (personId, purpose, enabled) => run(setConsent, personId, purpose, enabled),
     clear: personId => run(clearProfile, personId),
-    loadDemo: id => run(loadDemo, id),
+    advanceDemo: personId => run(advanceDemoDay, personId),
     resetDemo: personId => run(resetDemo, personId),
     prepareTrial: () => run(prepareCheckInTrial),
     chooseCity: (personId, cityId) => run(selectWeatherCity, personId, cityId),

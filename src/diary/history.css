@@ -21,10 +21,12 @@
 .history-days summary, .history-gap { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; }
 .history-days summary { cursor: pointer; }
 .history-days summary span { margin-left: auto; }
-.history-days summary::after { content: '+'; }
-.history-days details[open] summary::after { content: '−'; }
 .history-gap, .history-days dd { color: #515c51; }
 .history-days dl { margin: 0 0 14px; }
 .history-days dl div { display: flex; justify-content: space-between; gap: 12px; padding-block: 2px; }
 .history-days dd { margin: 0; text-align: end; }
 .history :focus-visible { outline: 3px solid #406249; outline-offset: 2px; }
+.forecast-review summary { cursor: pointer; padding-block: 10px; }
+.forecast-review dd { margin: 3px 0 12px; }
+.forecast-review dt { font-weight: 650; }
+.forecast-review .primary-link { color: white; border: 0; max-width: 100%; }

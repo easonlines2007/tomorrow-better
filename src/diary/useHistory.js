@@ -23,7 +23,7 @@ export function useHistory(profile, today) {
     let request = 0
     function read() {
       const sequence = ++request
-      listDiaryDays(profile.personId, shiftDay(today, -29), today).then(records => {
+      listDiaryDays(profile.personId, shiftDay(today, -30), today).then(records => {
         if (sequence === request) setResult({ profile, today, records })
       }).catch(() => {
         if (sequence === request) setResult({ profile, today, error: true })

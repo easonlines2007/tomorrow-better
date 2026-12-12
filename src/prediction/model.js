@@ -1,73 +1,147 @@
-import { MIN_PAIRS } from './baseline.js'
+import { DIARY_FEATURES, HIGH_FATIGUE_MIN, MIN_PAIRS, PREDICTED_SYMPTOMS, WEATHER_FEATURES, hasDiaryInput } from './baseline.js'
 
-export const MODEL_VERSION = 'fatigue-nb-1'
-const categoryCounts = { fatigue: 5, sleep: 3, stress: 3 }
+export const MODEL_VERSION = 'symptoms-ordinal-1'
+const featureKeys = [...DIARY_FEATURES, 'recentFatigue', ...WEATHER_FEATURES]
+const fatigueThresholds = [1, 2, HIGH_FATIGUE_MIN, 4]
+const minFeatureRecords = 12
+const minSymptomExamples = 5
+const penalty = 0.06
+const sigmoid = score => 1 / (1 + Math.exp(-score))
 
-function category(feature, value, temperatureBounds) {
-  if (!Number.isFinite(value)) return null
-  if (feature === 'temperatureC') {
-    return temperatureBounds.findIndex(bound => value <= bound) + 1 || temperatureBounds.length + 1
-  }
-  return Number.isInteger(value) && value >= 0 && value < categoryCounts[feature] ? value + 1 : null
+function describeFeature(rows, key) {
+  const values = rows.map(row => row.features[key]).filter(Number.isFinite)
+  if (values.length < minFeatureRecords) return null
+  const mean = values.reduce((total, value) => total + value, 0) / values.length
+  const deviation = Math.sqrt(values.reduce((total, value) => total + (value - mean) ** 2, 0) / values.length)
+  return deviation > 1e-8 ? { key, mean, scale: Math.max(deviation, 0.5) } : null
 }
 
-export function fitFatigueModel(pairs) {
-  const temperatures = pairs.map(pair => pair.features.temperatureC).filter(Number.isFinite).sort((a, b) => a - b)
-  const temperatureBounds = [...new Set([1, 2].map(n => temperatures[Math.ceil(temperatures.length * n / 3) - 1]))]
-    .filter(bound => bound < temperatures.at(-1))
-  const sizes = { ...categoryCounts }
-  if (temperatureBounds.length) sizes.temperatureC = temperatureBounds.length + 1
-  const features = Object.entries(sizes).map(([key, size]) => ({
-    key, counts: [Array(size).fill(0), Array(size).fill(0)], totals: [0, 0],
-  }))
-  const labels = [0, 0]
-  for (const pair of pairs) {
-    const label = Number(pair.highFatigue)
-    labels[label]++
-    for (const feature of features) {
-      const bin = category(feature.key, pair.features[feature.key], temperatureBounds)
-      if (bin === null) continue
-      feature.counts[label][bin - 1]++
-      feature.totals[label]++
+function standardize(input, features) {
+  return features.map(({ key, mean, scale }) => Number.isFinite(input[key])
+    ? Math.max(-3, Math.min(3, (input[key] - mean) / scale)) : 0)
+}
+
+function fitOrdinal(rows, thresholds) {
+  const features = featureKeys.map(key => describeFeature(rows, key)).filter(Boolean)
+  const weights = features.map(() => 0)
+  const points = rows.map(row => ({ rating: row.rating, input: standardize(row.features, features) }))
+  const cutoffs = thresholds.map(threshold => {
+    const positive = rows.filter(row => row.rating >= threshold).length
+    return Math.log((positive + 0.5) / (rows.length - positive + 0.5))
+  })
+  const maxInputSize = points.reduce((max, { input }) =>
+    Math.max(max, input.reduce((sum, value) => sum + value ** 2, 0)), 0)
+  const step = Math.min(0.5, 4 / (maxInputSize + 1))
+
+  // All cutoffs share one slope. Ordered labels and the common step preserve cutoff order.
+  for (let iteration = 0; iteration < 160; iteration++) {
+    const cutoffErrors = cutoffs.map(cutoff => sigmoid(cutoff) - 0.5)
+    const weightErrors = weights.map(() => 0)
+    for (const { rating, input } of points) {
+      const score = weights.reduce((sum, weight, index) => sum + weight * input[index], 0)
+      let totalError = 0
+      cutoffs.forEach((cutoff, index) => {
+        const error = sigmoid(cutoff + score) - Number(rating >= thresholds[index])
+        cutoffErrors[index] += error
+        totalError += error
+      })
+      input.forEach((value, index) => { weightErrors[index] += totalError * value })
     }
+    cutoffs.forEach((cutoff, index) => {
+      cutoffs[index] = cutoff - step * cutoffErrors[index] / (rows.length + 1)
+    })
+    weights.forEach((weight, index) => {
+      weights[index] = weight - step * (weightErrors[index] / (rows.length * thresholds.length) + penalty * weight)
+    })
   }
-  return { version: MODEL_VERSION, validPairCount: pairs.length, labels, temperatureBounds, features }
+  return { features, weights, cutoffs }
 }
 
-function logLikelihoodRatio(feature, index) {
-  const [low, high] = feature.counts
-  return Math.log((high[index] + 1) / (feature.totals[1] + high.length)) -
-    Math.log((low[index] + 1) / (feature.totals[0] + low.length))
+function unavailableReason(count, positive, minExamples = 1) {
+  if (!count) return 'no-valid-pairs'
+  if (count < MIN_PAIRS) return 'below-minimum-pairs'
+  if (positive < minExamples || count - positive < minExamples) return 'single-label'
+  return null
 }
 
-export function inferFatigue(model, input) {
-  let logOdds = Math.log((model.labels[1] + 1) / (model.labels[0] + 1))
-  const factors = []
-  for (const feature of model.features) {
-    const bin = category(feature.key, input[feature.key], model.temperatureBounds)
-    if (bin === null) continue
-    const totals = feature.counts[0].map((count, i) => count + feature.counts[1][i])
-    const usual = totals.indexOf(Math.max(...totals))
-    const effect = logLikelihoodRatio(feature, bin - 1)
-    logOdds += effect
-    const contribution = effect - logLikelihoodRatio(feature, usual)
-    if (Math.abs(contribution) > 1e-12) factors.push({ key: feature.key, contribution, bin, usualBin: usual + 1 })
+export function fitFatigueModel(pairs, symptomPairs = []) {
+  const validPairCount = pairs.length
+  const high = pairs.filter(pair => pair.highFatigue).length
+  const reason = unavailableReason(validPairCount, high)
+  const symptoms = fitSymptoms(symptomPairs)
+  return {
+    version: MODEL_VERSION, validPairCount, reason, baselineRate: validPairCount ? high / validPairCount : null,
+    baselineMean: validPairCount ? pairs.reduce((sum, pair) => sum + pair.fatigueScore, 0) / validPairCount : null,
+    fatigue: reason ? null : fitOrdinal(pairs.map(pair => ({ features: pair.features, rating: pair.fatigueScore })), fatigueThresholds),
+    symptoms,
   }
-  factors.sort((a, b) => Math.abs(b.contribution) - Math.abs(a.contribution))
-  return { probability: 1 / (1 + Math.exp(-logOdds)), factors }
 }
 
-export function estimateFatigue(baseline, model = fitFatigueModel(baseline.pairs)) {
+function inferOrdinal(model, input) {
+  const values = standardize(input, model.features)
+  const terms = model.features.map(({ key }, index) => ({
+    key, value: input[key], contribution: values[index] * model.weights[index],
+  }))
+  const score = terms.reduce((sum, term) => sum + term.contribution, 0)
+  return {
+    cumulative: model.cutoffs.map(cutoff => sigmoid(cutoff + score)),
+    factors: terms.filter(term => Math.abs(term.contribution) >= 0.02)
+      .sort((a, b) => Math.abs(b.contribution) - Math.abs(a.contribution)),
+    weatherFeatures: model.features.map(({ key }) => key)
+      .filter(key => WEATHER_FEATURES.includes(key) && Number.isFinite(input[key])),
+  }
+}
+
+function fatigueForecast(model, input) {
+  const { cumulative, ...details } = inferOrdinal(model, input)
+  const boundaries = [1, ...cumulative, 0]
+  const distribution = boundaries.slice(1).map((value, index) => boundaries[index] - value)
+  // Discrete 10th to 90th percentiles can enclose more than 80% of model probability.
+  const interval = [0.9, 0.1].map(tail => cumulative.filter(value => value > tail).length)
+  return {
+    ...details, distribution, interval, probability: cumulative[HIGH_FATIGUE_MIN - 1],
+    expectedScore: cumulative.reduce((sum, value) => sum + value, 0),
+  }
+}
+
+export function estimateFatigue(baseline, model = fitFatigueModel(baseline.pairs, baseline.symptomPairs)) {
   const { current, targetDay } = baseline
-  const { labels, validPairCount, version } = model
-  const baselineRate = validPairCount ? labels[1] / validPairCount : null
-  const reason = current?.reason ?? (!current ? 'diary-disabled' : null) ??
-    (!validPairCount ? 'no-valid-pairs' : validPairCount < MIN_PAIRS ? 'below-minimum-pairs'
-      : labels.includes(0) ? 'single-label' : null)
-  const base = { version, targetDay, validPairCount, baselineRate }
-  if (reason) return { ...base, status: 'insufficient', reason, probability: null, factors: [] }
-  const result = inferFatigue(model, current.features)
+  const { version, validPairCount, baselineRate, baselineMean } = model
+  const input = current?.features
+  const symptoms = inferSymptoms(model.symptoms, input)
+  const base = { version, targetDay, validPairCount, baselineRate, baselineMean, symptoms }
+  const reason = current?.reason ?? (!current ? 'diary-disabled' : model.reason)
+  if (reason) return { ...base, status: 'insufficient', reason, probability: null, factors: [], weatherFeatures: [] }
+  const result = fatigueForecast(model.fatigue, input)
   const difference = result.probability - baselineRate
-  return { ...base, status: 'estimated', ...result, direction: difference >= .1 - 1e-12 ? 'higher'
-    : difference <= -.1 + 1e-12 ? 'lower' : 'similar' }
+  return { ...base, status: 'estimated', ...result, direction: difference >= 0.1 ? 'higher'
+    : difference <= -0.1 ? 'lower' : 'similar' }
+}
+
+
+// The app only needs the independent symptom estimators. Keep ordinal fatigue for historical benchmarks.
+function fitSymptoms(symptomPairs) {
+  return PREDICTED_SYMPTOMS.map(({ value }) => {
+    const rows = symptomPairs.map(pair => ({ features: pair.features, rating: Number(pair.symptoms.includes(value)) }))
+    const observed = rows.filter(row => row.rating).length
+    const reason = unavailableReason(rows.length, observed, minSymptomExamples)
+    return {
+      key: value, validPairCount: rows.length, baselineRate: rows.length ? observed / rows.length : null, reason,
+      fit: reason ? null : fitOrdinal(rows, [1]),
+    }
+  })
+}
+
+function inferSymptoms(models, input) {
+  const symptomInput = hasDiaryInput(input)
+  return models.map(({ key, fit, reason, validPairCount, baselineRate }) => {
+    const base = { key, validPairCount, baselineRate }
+    if (reason || !symptomInput) return { ...base, reason: reason ?? 'input-answers-missing', probability: null }
+    const { cumulative, factors, weatherFeatures } = inferOrdinal(fit, input)
+    return { ...base, probability: cumulative[0], factors, weatherFeatures }
+  })
+}
+
+export function estimateSymptoms(baseline) {
+  return inferSymptoms(fitSymptoms(baseline.symptomPairs), baseline.current?.features)
 }

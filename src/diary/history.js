@@ -12,7 +12,7 @@ export function summarizeHistory(records, today, length) {
     rows,
     weekCount: rows.filter(row => row.localDay >= monday && row.answers).length,
     savedCount: rows.filter(row => row.answers).length,
-    answeredCount: rows.filter(row => row.answers && Object.values(row.answers).some(value => value !== null)).length,
+    answeredCount: rows.filter(row => row.answers && Object.entries(row.answers).some(([key, value]) => key !== 'six' && value !== null)).length,
     fatigueCount: rows.filter(row => row.answers?.fatigue != null).length,
   }
 }

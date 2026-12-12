@@ -1,0 +1,106 @@
+/* Keep controls comfortably tappable, including native WebKit pickers. */
+@media screen {
+  :root { --tap-size: 44px; }
+  .large-controls { --tap-size: 60px; }
+  :is(button, summary, .tabs a, .diary-choice) { touch-action: manipulation; }
+  .identity { display: inline-flex; align-items: center; min-height: 44px; }
+  .history-period { max-width: 100%; }
+  .history-period button, .notebook .omit-answer, .notebook .text-button {
+    min-height: var(--tap-size);
+    min-width: min(var(--tap-size), 100%);
+  }
+  .notebook .question-heading { align-items: center; min-height: var(--tap-size); }
+  .notebook .omit-answer { padding-inline: 8px; }
+  .clinic-controls label:has(input[type=checkbox]) {
+    display: flex; align-items: center; gap: 8px; cursor: pointer; min-height: var(--tap-size);
+  }
+  .clinic-controls label input[type=checkbox] { flex: none; padding: 0; margin: 0; }
+  .notebook .feature-form { grid-template-columns: minmax(0, 1fr); }
+  .ledger-actions > details > .feature-form input[type=date] {
+    padding: 8px 12px; font: inherit; border: 1px solid #aebaa7;
+    border-radius: 9px; color: var(--ink); background: #fffef9;
+  }
+  .notebook :is(select, input[type=date]) {
+    font-size: max(1rem, 16px); min-width: 0; max-width: 100%;
+    min-height: var(--tap-size); height: max(var(--tap-size), 2.45em);
+  }
+  .notebook .feature-form :is(select, input[type=date]) { width: 100%; }
+  .notebook .menu-list select { max-width: 48%; }
+  .notebook .feature-card button, .consent-dialog button {
+    overflow-wrap: anywhere; max-width: 100%;
+  }
+  .consent-dialog button {
+    border: 1px solid var(--line); border-radius: 12px; font: inherit; font-weight: 650;
+    padding: 10px 14px; cursor: pointer; color: var(--green); background: var(--paper);
+    min-height: var(--tap-size);
+  }
+  .consent-dialog-actions button:last-child { color: #80392d; border-color: #b99183; }
+  .consent-dialog { max-height: calc(100dvh - 40px); overscroll-behavior: contain; }
+  .notebook summary {
+    display: flex; align-items: center; gap: 10px; min-height: var(--tap-size);
+    list-style: none; color: var(--green); font-weight: 650; cursor: pointer;
+  }
+  .notebook summary::-webkit-details-marker { display: none; }
+  .notebook summary::after {
+    content: ''; flex: none; width: 8px; height: 8px; margin-inline: auto 4px;
+    border: solid currentColor; border-width: 0 2px 2px 0;
+    transform: translateY(-2px) rotate(45deg);
+  }
+  .notebook details[open] > summary::after { transform: translateY(2px) rotate(225deg); }
+  .notebook .history-days summary { font-weight: 500; }
+  .notebook .history-days summary::after { margin-left: 2px; }
+  .notebook .history-days summary span { text-align: end; }
+  .notebook summary:focus-visible { outline: 3px solid #305f95; outline-offset: 2px; }
+  .notebook :is(summary, button, a, input, select, textarea) { scroll-margin-block: 8px; }
+  .notebook .voice-note { align-items: center; }
+}
+@media screen and (max-width: 520px) {
+  .masthead-inner, main { width: calc(100% - clamp(24px, 9.6vw, 40px)); }
+  .identity { padding-block: 6px; }
+  .tabs a { line-height: 1.25; }
+  .menu-list, .notebook .ledger-actions { padding-inline: 15px; }
+  .menu-list > * { gap: 12px; }
+  .notebook .diary-question { padding-block: 4px; }
+  .notebook .form-actions { gap: 10px; }
+  .form-actions button:only-child { width: 100%; }
+  .form-actions button { flex: 1 1 auto; }
+  .consent-dialog-actions button { flex: 1 1 100%; }
+  .history-counts { gap: 8px; }
+  .history-counts > div { min-width: 0; }
+  .week-strip { display: grid; grid-template-columns: repeat(7,minmax(0, 1fr)); gap: 2px; }
+  .week-strip > div { min-width: 0; display: grid; justify-items: center; }
+  .week-strip time { line-height: 1.25; font-size: clamp(.78rem, 3.65vw, .95rem); }
+  .week-strip span { width: min(94%, 38px); }
+  .assistant-language { flex-wrap: wrap; }
+  .watch-inputs label, .notebook .diary-date { font-size: 1rem; }
+  .notebook .watch-inputs input { min-width: 0; }
+  .notebook .weather-city > select { width: 100%; }
+  .notebook .feature-form textarea { min-height: 92px; }
+}
+@media screen and (max-width: 360px) {
+  .masthead-inner { gap: 4px; }
+  .masthead-inner .brand { font-size: 1.05rem; gap: 5px; }
+  .brand img { width: 26px; }
+  .identity { padding-inline: 7px; }
+  .language-toggle { padding-inline: 7px; }
+  .notebook .daily-card { padding: 14px; }
+  .history-period button { padding-inline: 12px; }
+  .menu-list, .notebook .ledger-actions { padding-inline: 12px; }
+  .notebook .menu-list select { max-width: 100%; width: 100%; }
+  .menu-list > label { display: grid; grid-template-columns: auto minmax(0, 1fr); }
+  .menu-list > label select { grid-column: 1 / -1; }
+  .notebook .prediction .forecast-factors > span { padding-inline: 10px; }
+}
+@media screen and (max-width: 21em) {
+  .notebook .prediction .forecast-factors { grid-template-columns: 1fr; }
+  .notebook .history-days summary, .notebook .history-gap { flex-wrap: wrap; gap: 6px; padding-block: 10px; }
+  .notebook .history-days :is(time, summary span) { flex: 1 1 40%; }
+}
+@media screen and (max-height: 500px) and (orientation: landscape) {
+  :root { --nav-space: calc(65px + env(safe-area-inset-bottom)); }
+  .tabs { padding-block: 4px calc(4px + env(safe-area-inset-bottom)); }
+  .tabs a { min-height: 46px; flex-direction: row; flex-wrap: wrap; font-size: .79rem; gap: 5px; }
+  .tabs.expanded a { min-height: 56px; }
+  .tabs a svg { width: 20px; height: 20px; }
+  .masthead-inner { min-height: 60px; padding-block: 6px; }
+}

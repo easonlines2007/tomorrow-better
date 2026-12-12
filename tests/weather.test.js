@@ -1,3 +1,4 @@
+import { selectWeatherCity } from '../src/weather/weatherStore.js'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb'
@@ -42,6 +43,7 @@ test('demo cache is scoped by person, as-of time and current permission', async 
   const { activePersonId: id } = await loadDemo('laia')
   assert.equal(await readWeatherAt(id), null)
   await setConsent(id, 'weather', true)
+  await selectWeatherCity(id, 'demo')
   const latest = await readWeatherAt(id)
   assert.equal(latest.source, 'demo')
   assert.ok(Number.isFinite(latest.maxSixHourChangeC))

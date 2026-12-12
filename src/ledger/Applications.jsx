@@ -1,7 +1,9 @@
+import Picker from '../Picker.jsx'
+import { t } from '../language.js'
 import { useState } from 'react'
 import { eurosToCents, formatMoney } from './ledger.js'
 import { deletePayment, saveApplication, savePayment } from './ledgerStore.js'
-import { applicationKinds, applicationTimeline, outcomes } from './timeline.js'
+import { decisionTargetDays, applicationKinds, applicationTimeline, outcomes } from './timeline.js'
 
 function ApplicationForm({ personId, today, editing, done, apply }) {
   const [kind, setKind] = useState(editing?.kind ?? 'cash')
@@ -15,33 +17,33 @@ function ApplicationForm({ personId, today, editing, done, apply }) {
       done()
     }
   }}>
-    <label htmlFor="application-kind">Tipus de sol·licitud</label>
-    <select id="application-kind" name="kind" value={kind} onChange={event => setKind(event.target.value)}>
-      {Object.entries(applicationKinds).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-    </select>
-    <label htmlFor="application-day">Data de sol·licitud</label>
+    <label htmlFor="application-kind">{t("Tipus de sol·licitud")}</label>
+    <Picker id="application-kind" name="kind" value={kind} onChange={event => setKind(event.target.value)}>
+      {Object.entries(applicationKinds).map(([id, name]) => <option key={id} value={id}>{t(name)}</option>)}
+    </Picker>
+    <label htmlFor="application-day">{t("Data de sol·licitud")}</label>
     <input id="application-day" name="day" type="date" defaultValue={editing?.day ?? today} required />
-    <label htmlFor="application-outcome">Decisió</label>
-    <select id="application-outcome" name="outcome" value={outcome} onChange={event => setOutcome(event.target.value)}>
-      {Object.entries(outcomes).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-    </select>
+    <label htmlFor="application-outcome">{t("Decisió")}</label>
+    <Picker id="application-outcome" name="outcome" value={outcome} onChange={event => setOutcome(event.target.value)}>
+      {Object.entries(outcomes).map(([id, name]) => <option key={id} value={id}>{t(name)}</option>)}
+    </Picker>
     {outcome !== 'pending' && <>
-      <label htmlFor="decision-day">Data de decisió</label>
+      <label htmlFor="decision-day">{t("Data de decisió")}</label>
       <input id="decision-day" name="decisionDay" type="date" defaultValue={editing?.decisionDay ?? today} required />
     </>}
     {outcome === 'approved' && kind === 'service' && <>
-      <label htmlFor="service-day">Data d’activació del servei</label>
+      <label htmlFor="service-day">{t("Data d’activació del servei")}</label>
       <input id="service-day" name="serviceDay" type="date" defaultValue={editing?.serviceDay ?? ''} />
     </>}
-    <div className="form-actions"><button type="submit">{editing ? 'Desa la decisió' : 'Afegeix la sol·licitud'}</button>
-      {editing && <button type="button" onClick={done}>Cancel·la l’edició</button>}</div>
+    <div className="form-actions"><button type="submit">{editing ? t('Desa la decisió') : t('Afegeix la sol·licitud')}</button>
+      {editing && <button type="button" onClick={done}>{t("Cancel·la l’edició")}</button>}</div>
   </form>
 }
 
 function Payments({ personId, row, payments, today, apply }) {
   const [editing, setEditing] = useState(null)
   return <details>
-    <summary>Cobraments de l’ajut</summary>
+    <summary>{t("Cobraments de l’ajut")}</summary>
     <form className="feature-form" key={editing?.id ?? 'new'} onSubmit={async event => {
       event.preventDefault()
       const form = event.currentTarget
@@ -50,19 +52,19 @@ function Payments({ personId, row, payments, today, apply }) {
         day: data.get('day'), amountCents: eurosToCents(data.get('amount')),
       }))) { form.reset(); setEditing(null) }
     }}>
-      <label htmlFor={'payment-day-' + row.id}>Data del cobrament</label>
+      <label htmlFor={'payment-day-' + row.id}>{t("Data del cobrament")}</label>
       <input id={'payment-day-' + row.id} name="day" type="date" defaultValue={editing?.day ?? today} required />
-      <label htmlFor={'payment-amount-' + row.id}>Import rebut en euros</label>
+      <label htmlFor={'payment-amount-' + row.id}>{t("Import rebut en euros")}</label>
       <input id={'payment-amount-' + row.id} name="amount" inputMode="decimal" defaultValue={editing ? editing.amountCents / 100 : ''} required />
-      <button type="submit">{editing ? 'Desa el cobrament' : 'Registra el cobrament'}</button>
+      <button type="submit">{editing ? t('Desa el cobrament') : t('Registra el cobrament')}</button>
     </form>
     <ul className="record-list">{payments.map(payment => <li key={payment.id}>
       <span>{payment.day} · {formatMoney(payment.amountCents)}</span>
       <div className="form-actions">
-        <button type="button" onClick={() => setEditing(payment)}>Edita el cobrament</button>
+        <button type="button" onClick={() => setEditing(payment)}>{t("Edita el cobrament")}</button>
         <button type="button" onClick={() => {
-          if (window.confirm('Vols suprimir aquest cobrament?')) apply(() => deletePayment(personId, payment.id))
-        }}>Suprimeix el cobrament</button>
+          if (window.confirm(t('Vols suprimir aquest cobrament?'))) apply(() => deletePayment(personId, payment.id))
+        }}>{t("Suprimeix el cobrament")}</button>
       </div>
     </li>)}</ul>
   </details>
@@ -73,21 +75,25 @@ export default function Applications({ personId, ledger, today, through, apply }
   const [formKey, setFormKey] = useState(0)
   const done = () => { setEditing(null); setFormKey(key => key + 1) }
   return <section className="feature-card">
-    <h2>Sol·licituds i ajuts</h2>
+    <h2>{t("Sol·licituds i ajuts")}</h2>
     <ApplicationForm key={editing?.id ?? formKey} editing={editing} apply={apply}
       personId={personId} today={today} done={done} />
     <ul className="record-list applications">{ledger.applications.map(row => {
       const payments = ledger.payments.filter(payment => payment.applicationId === row.id)
       const timeline = applicationTimeline(row, payments, through)
       return <li key={row.id}><article>
-        <h3>{applicationKinds[row.kind]} · {row.day}</h3>
-        <p>{timeline?.status ?? 'Fora del període'}</p>
+        <h3>{t(applicationKinds[row.kind])} · {row.day}</h3>
+        <p>{t(timeline?.status) ?? t('Fora del període')}</p>
         {timeline && <dl className="result-list">
-          <div><dt>Espera de la decisió</dt><dd>{timeline.decisionDays} dies</dd></div>
-          {timeline.arrivalDays !== null && <div><dt>{row.kind === 'cash' ? 'Espera del cobrament' : 'Espera de l’activació'}</dt>
-            <dd>{timeline.arrivalDays} dies</dd></div>}
+          <div><dt>{t("Espera de la decisió")}</dt><dd>{timeline.decisionDays} {t("dies")}</dd></div>
+          {timeline.arrivalDays !== null && <div><dt>{row.kind === 'cash' ? t('Espera del cobrament') : t('Espera de l’activació')}</dt>
+            <dd>{timeline.arrivalDays} {t("dies")}</dd></div>}
         </dl>}
-        <button type="button" onClick={() => setEditing(row)}>Edita la sol·licitud</button>
+        {timeline && <p>{t('Objectiu orientatiu de resolució')} · {decisionTargetDays} {t('dies')} · {
+          timeline.targetStatus === 'over' ? t('Superat') :
+            timeline.targetStatus === 'met' ? t('Assolit') : t('Pendent de decisió')
+        }</p>}
+        <button type="button" onClick={() => setEditing(row)}>{t("Edita la sol·licitud")}</button>
         {row.kind === 'cash' && row.outcome === 'approved' &&
           <Payments personId={personId} row={row} payments={payments} today={today} apply={apply} />}
       </article></li>

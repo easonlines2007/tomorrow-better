@@ -1,19 +1,20 @@
+import { t, localized } from '../language.js'
 export const expenseCategories = { therapy: 'Tractament', transport: 'Transport', equipment: 'Adaptacions', paidCare: 'Cures remunerades', other: 'Altres' }
 export const emptyLedger = { expenses: [], care: [], applications: [], payments: [], links: [], matches: [] }
 
-const euros = new Intl.NumberFormat('ca-ES', { style: 'currency', currency: 'EUR' })
-const hours = new Intl.NumberFormat('ca-ES', { maximumFractionDigits: 2 })
+const euros = localized(Intl.NumberFormat, { style: 'currency', currency: 'EUR' })
+const hours = localized(Intl.NumberFormat, { maximumFractionDigits: 2 })
 export const formatMoney = cents => euros.format(cents / 100)
 export const formatCare = minutes => hours.format(minutes / 60) + ' h'
 
 export function eurosToCents(value) {
   const [whole, fraction = ''] = String(value).trim().replace(',', '.').split('.')
-  if (!/^\d{1,8}([.,]\d{1,2})?$/.test(String(value).trim())) throw new RangeError('Import no vàlid.')
+  if (!/^\d{1,8}([.,]\d{1,2})?$/.test(String(value).trim())) throw new RangeError(t('Import no vàlid.'))
   return positiveInteger(Number(whole) * 100 + Number(fraction.padEnd(2, '0')))
 }
 
 export function positiveInteger(value) {
-  if (!Number.isSafeInteger(value) || value <= 0) throw new RangeError('Introdueix un valor positiu vàlid.')
+  if (!Number.isSafeInteger(value) || value <= 0) throw new RangeError(t('Introdueix un valor positiu vàlid.'))
   return value
 }
 
@@ -24,7 +25,7 @@ export function validDay(day) {
 }
 
 export function requireDay(day) {
-  if (!validDay(day)) throw new RangeError('Data no vàlida.')
+  if (!validDay(day)) throw new RangeError(t('Data no vàlida.'))
   return day
 }
 

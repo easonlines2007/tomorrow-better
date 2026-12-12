@@ -1,5 +1,5 @@
 export const CONSENT_VERSION = 1
-export const CONSENT_PURPOSES = Object.freeze(['diary', 'ledger', 'weather', 'research'])
+export const CONSENT_PURPOSES = Object.freeze(['diary', 'ledger', 'weather', 'research', 'assistant'])
 
 export function latestDecision(profile, purpose) {
   const decisions = profile?.consentDecisions
@@ -11,4 +11,10 @@ export function latestDecision(profile, purpose) {
 export function isConsentGranted(profile, purpose) {
   const decision = latestDecision(profile, purpose)
   return decision?.version === CONSENT_VERSION && decision.enabled === true
+}
+
+export function initialPermissions(purposes) {
+  return purposes.map(purpose => ({
+    purpose, enabled: true, version: CONSENT_VERSION, decidedAt: new Date().toISOString(),
+  }))
 }

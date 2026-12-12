@@ -1,27 +1,35 @@
+import Picker from '../Picker.jsx'
+import { t, localized, language } from '../language.js'
 import { useEffect, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { isConsentGranted } from '../consent/permissions.js'
 import { formatCare } from '../ledger/ledger.js'
 import { FinancialTotals } from '../ledger/Reimbursements.jsx'
+import ForecastExplanation from '../prediction/ForecastExplanation.jsx'
 import { readClinicReport } from './clinicStore.js'
-import { predictionDirections } from '../prediction/predictionText.js'
 import './clinic.css'
 
 function JournalSummary({ data, length }) {
   const { rows, savedCount, fatigueCount } = data
   const missing = rows.filter(row => row.answers === null)
-  const average = fatigueCount ?
-    rows.reduce((sum, row) => sum + (row.answers?.fatigue ?? 0), 0) / fatigueCount : null
-  const decimal = new Intl.NumberFormat('ca-ES', { maximumFractionDigits: 1 })
+  const decimal = localized(Intl.NumberFormat, { maximumFractionDigits: 1 })
+  const scores = rows.filter(row => row.answers?.fatigue != null).map(({ localDay, answers }) => ({
+    localDay, value: answers.six?.fatigue ?? answers.fatigue, max: answers.six ? 10 : 4,
+  }))
   return <section>
-    <h3>Registres de salut</h3>
-    <p>{savedCount} de {length} dies amb registre · {decimal.format(100 * savedCount / length)} % de cobertura.</p>
-    {missing.length > 0 && <p>Dies sense registre · {missing.map(row => row.localDay.slice(5).split('-').reverse().join('/')).join(', ')}</p>}
-    <p>{fatigueCount} dies amb puntuació de fatiga (0–4)
-      {average !== null && <> · mitjana {decimal.format(average)}/4</>}.</p>
-    {fatigueCount > 0 && <ul className="clinic-trend" aria-label="Puntuacions de fatiga per data">
-      {rows.filter(row => row.answers?.fatigue != null).map(row => <li key={row.localDay}>
-        <time dateTime={row.localDay}>{row.localDay.slice(5).split('-').reverse().join('/')}</time> · {row.answers.fatigue}
+    <h3>{t("Registres de salut")}</h3>
+    <p>{savedCount} {t("de")} {length} {t("dies amb registre ·")} {decimal.format(100 * savedCount / length)} {t("% de cobertura.")}</p>
+    {missing.length > 0 && <p>{t("Dies sense registre ·")} {missing.map(row => row.localDay.slice(5).split('-').reverse().join('/')).join(', ')}</p>}
+    {[10, 4].map(max => {
+      const group = scores.filter(item => item.max === max)
+      if (!group.length) return null
+      const average = group.reduce((sum, item) => sum + item.value, 0) / group.length
+      return <p key={max}>{group.length} {language === "en" && group.length === 1 ? "day with a fatigue score (" : t("dies amb puntuació de fatiga (")}{max === 10 ? '1–10' : '0–4'})
+        {t(' · mitjana ')}{decimal.format(average)}/{max}</p>
+    })}
+    {fatigueCount > 0 && <ul className="clinic-trend" aria-label={t("Puntuacions de fatiga per data")}>
+      {scores.map(({ localDay, value, max }) => <li key={localDay}>
+        <time dateTime={localDay}>{localDay.slice(5).split('-').reverse().join('/')}</time> · {value}/{max}
       </li>)}
     </ul>}
   </section>
@@ -60,41 +68,46 @@ export default function Clinic({ profile, today }) {
 
   return <>
     <div className="clinic-controls">
-      <a className="consent-back" href="#">Torna al quadern</a>
-      <h1 className="route-heading">Resum per a la visita</h1>
+      <a className="consent-back" href="#">{t("Torna al quadern")}</a>
+      <h1 className="route-heading">{t("Resum per a la visita")}</h1>
       <section className="feature-card">
-        <fieldset className="feature-form page-fields" disabled={printing} aria-label="Opcions del resum">
-          <label htmlFor="clinic-days">Període del resum</label>
-          <select id="clinic-days" value={length} onChange={event => setLength(Number(event.target.value))}>
-            <option value="7">7 dies</option><option value="30">30 dies</option>
-          </select>
+        <fieldset className="feature-form page-fields" disabled={printing} aria-label={t("Opcions del resum")}>
+          <label htmlFor="clinic-days">{t("Període del resum")}</label>
+          <Picker id="clinic-days" value={length} onChange={event => setLength(Number(event.target.value))}>
+            <option value="7">{t("7 dies")}</option><option value="30">{t("30 dies")}</option>
+          </Picker>
           {journalAllowed && <>
-            <label><input type="checkbox" checked={fields.diary} onChange={change('diary')} /> Registres de salut</label>
-            <label><input type="checkbox" checked={fields.prediction} onChange={change('prediction')} /> Inclou la previsió</label>
+            <label><input type="checkbox" checked={fields.diary} onChange={change('diary')} /> {t("Registres de salut")}</label>
+            <label><input type="checkbox" checked={fields.prediction} onChange={change('prediction')} /> {t("Inclou la previsió")}</label>
           </>}
           {ledgerAllowed && <>
-            <label><input type="checkbox" checked={fields.money} onChange={change('money')} /> Inclou les despeses</label>
-            <label><input type="checkbox" checked={fields.care} onChange={change('care')} /> Inclou les cures</label>
+            <label><input type="checkbox" checked={fields.money} onChange={change('money')} /> {t("Inclou les despeses")}</label>
+            <label><input type="checkbox" checked={fields.care} onChange={change('care')} /> {t("Inclou les cures")}</label>
           </>}
-          <label htmlFor="clinic-note">Observacions per a la visita (opcional)</label>
+          <label htmlFor="clinic-note">{t("Observacions per a la visita (opcional)")}</label>
           <textarea id="clinic-note" value={note} maxLength={240} onChange={event => setNote(event.target.value)} />
-          <button type="button" disabled={!current} onClick={print}>Imprimeix o desa en PDF</button>
+          <button type="button" disabled={!current} onClick={print}>{t("Imprimeix o desa en PDF")}</button>
         </fieldset>
-        {error && <p role="alert">No s’ha pogut preparar el resum del perfil.</p>}
+        {error && <p role="alert">{t("No s’ha pogut preparar el resum del perfil.")}</p>}
       </section>
     </div>
-    {current && <article className="feature-card clinic-report" aria-label="Previsualització del resum">
-      <h2>Resum per a la visita</h2>
-      <p>Demo sintètica · {current.firstDay} – {current.through}</p>
+    {current && <article className="feature-card clinic-report" aria-label={t("Previsualització del resum")}>
+      <h2>{t("Resum per a la visita")}</h2>
+      <p>{t(profile.personal ? 'Diari personal ·' : 'Demo sintètica ·')} {current.firstDay} – {current.through}</p>
       {current.history && <JournalSummary data={current.history} length={length} />}
-      {current.prediction && <section><h3>Previsió de fatiga</h3>
-        <p>{current.prediction.targetDay} · {predictionDirections[current.prediction.direction] ?? 'Dades insuficients'} · {current.prediction.validPairCount} parelles de dies</p>
+      {current.voiceNoteDays?.length > 0 && <p>{t('Dies amb notes de veu')} · {current.voiceNoteDays.join(', ')}</p>}
+      {current.prediction && <section><h3>{t("Previsió de fatiga")}</h3>
+        <p>{current.prediction.targetDay} · {current.prediction.status === 'estimated'
+          ? localized(Intl.NumberFormat, { minimumFractionDigits: 1 }).format(current.prediction.tomorrow_fatigue) + t(' / 10 · model sintètic')
+            + (current.prediction.weatherFactors ? t(' amb ajust pel temps') : t(' sense ajust pel temps'))
+          : t('Dades insuficients')}</p>
+        {current.prediction.status === 'estimated' && <ForecastExplanation estimate={current.prediction} />}
       </section>}
-      {current.finance && fields.money && <section><h3>Despeses i reemborsaments</h3>
+      {current.finance && fields.money && <section><h3>{t("Despeses i reemborsaments")}</h3>
         <FinancialTotals summary={current.finance} includeCare={false} /></section>}
-      {current.finance && fields.care && <section><h3>Cures no remunerades</h3>
-        <p>Temps de cures · {formatCare(current.finance.careMinutes)}</p></section>}
-      {note.trim() && <section><h3>Observacions</h3><p className="clinic-note">{note.trim()}</p></section>}
+      {current.finance && fields.care && <section><h3>{t("Cures no remunerades")}</h3>
+        <p>{t("Temps de cures ·")} {formatCare(current.finance.careMinutes)}</p></section>}
+      {note.trim() && <section><h3>{t("Observacions")}</h3><p className="clinic-note">{note.trim()}</p></section>}
     </article>}
   </>
 }

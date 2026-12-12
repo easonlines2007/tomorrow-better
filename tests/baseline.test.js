@@ -1,3 +1,4 @@
+import { writeProtected } from '../src/storageCrypto.js'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb'
@@ -104,6 +105,25 @@ test('Madrid evening boundary, unavailable answers and withdrawal have distinct 
   assert.equal(knownMorning.decisions[0].reason, 'target-evening-missing')
 })
 
+test('symptom labels survive skipped fatigue, while skipped symptoms and unavailable weather stay missing', () => {
+  const diaryDays = [day(27, 1), day(28, null), day(29, 4), day(30, 2), day(31, 0)]
+  diaryDays[1].revisions[0].answers.symptoms = []
+  diaryDays[2].revisions[0].answers.symptoms = ['pain']
+  diaryDays[4].revisions[0].answers.symptoms = []
+  const observed = { ...hour(at(29, '17:00'), at(29, '17:30'), null), surfacePressureHpa: 1012 }
+  const late = { ...observed, availableAt: at(29, '18:30'), surfacePressureHpa: 1020 }
+  const result = calculatePersonalBaseline({ profile, cutoff: at(31), diaryDays, weatherHours: [observed, late] })
+  assert.deepEqual(result.symptomPairs.map(row => [row.targetDay, row.symptoms]), [
+    [date(28), []], [date(29), ['pain']], [date(31), []],
+  ])
+  assert.equal(result.symptomPairs[1].features.fatigue, null)
+  assert.equal(result.symptomPairs[1].features.pain, 0)
+  assert.equal(result.pairs[0].features.surfacePressureHpa, 1012)
+  assert.equal(result.pairs[0].features.temperatureC, null)
+  assert.equal(result.pairs[0].weather.status, 'used')
+  assert.equal(result.current.features.recentFatigue, 3)
+})
+
 test('uses the selected person’s stored history and consent without initializing any weather cache', async () => {
   globalThis.indexedDB = new IDBFactory()
   globalThis.IDBKeyRange = IDBKeyRange
@@ -114,6 +134,7 @@ test('uses the selected person’s stored history and consent without initializi
   assert.ok(withoutWeather.validPairCount >= 28)
   assert.equal(withoutWeather.pairs[0].weather.status, 'disabled')
   await setConsent(laia, 'weather', true)
+  await selectWeatherCity(laia, 'demo')
   const withWeather = await readPersonalBaseline(laia)
   assert.equal(withWeather.validPairCount, withoutWeather.validPairCount)
   assert.ok(withWeather.pairs.every(pair => pair.weather.status === 'used'))
@@ -141,14 +162,14 @@ test('ordinary profiles use only cached weather from their selected city, with n
   await setConsent(personId, 'diary', true)
   await setConsent(personId, 'weather', true)
   await selectWeatherCity(personId, 'barcelona')
-  await runTransaction(['diaryDays', 'weatherHours'], 'readwrite', tx => {
+  await runTransaction(['diaryDays', 'weatherHours'], 'readwrite', async tx => {
     const journal = tx.objectStore('diaryDays')
-    journal.add(day(27, 0, { personId }))
-    journal.add(day(28, 3, { personId }))
+    await writeProtected(journal, [day(27, 0, { personId })], 'add')
+    await writeProtected(journal, [day(28, 3, { personId })], 'add')
     const weather = tx.objectStore('weatherHours')
-    weather.add(hour(at(27, '17:00'), at(27, '17:30'), 12, 'barcelona', personId))
-    weather.add(hour(at(27, '17:30'), at(27, '18:30'), 13, 'barcelona', personId))
-    weather.add(hour(at(27, '17:45'), at(27, '17:55'), 14, 'girona', personId))
+    await writeProtected(weather, [hour(at(27, '17:00'), at(27, '17:30'), 12, 'barcelona', personId)], 'add')
+    await writeProtected(weather, [hour(at(27, '17:30'), at(27, '18:30'), 13, 'barcelona', personId)], 'add')
+    await writeProtected(weather, [hour(at(27, '17:45'), at(27, '17:55'), 14, 'girona', personId)], 'add')
   })
   const result = await readPersonalBaseline(personId, at(28))
   assert.equal(result.validPairCount, 1)

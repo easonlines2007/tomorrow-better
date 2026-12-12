@@ -1,4 +1,4 @@
-"""Rehearse the prepared Laia demo in a disposable browser and print both clinic views."""
+"""Rehearse the prepared Marc demo in a disposable browser and print both clinic views."""
 
 import argparse
 from functools import partial
@@ -9,7 +9,7 @@ import threading
 from playwright.sync_api import expect, sync_playwright
 
 from acceptance import (QuietHandler, button, check_width, field, heading, link, option,
-                        prepare_laia, prepare_ledger, save, save_at_edge, verify_total)
+                        prepare_marc, tab_link, save, save_at_edge, verify_total)
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -23,17 +23,17 @@ def check_browser_accessibility(page):
         session.detach()
     tree = {(n['role']['value'], n.get('name', {}).get('value', '')): n
             for n in nodes if not n.get('ignored')}
-    for title in ['Símptomes', 'Fatiga', 'Qualitat del son d’ahir a la nit', 'Estrès d’avui', 'Activitat d’avui']:
+    for title in ['Símptomes', 'Fatiga', 'Estrès d’avui']:
         assert ('group', title) in tree and ('button', 'Omet ' + title) in tree
-    assert '0 · Gens' in tree['group', 'Fatiga']['description']['value']
-    assert '4 · Molta' in tree['group', 'Fatiga']['description']['value']
-    for name in ['Cap símptoma', '3', 'Regular', 'Alt', 'Moderada']:
+    assert '1 · Gens' in tree['group', 'Fatiga']['description']['value']
+    assert '10 · Molta' in tree['group', 'Fatiga']['description']['value']
+    for name in ['Cap símptoma', '6', '4']:
         control = tree['checkbox' if name == 'Cap símptoma' else 'radio', name]
         assert any(p['name'] == 'checked' and p['value']['value'] == 'true' for p in control['properties'])
     status = tree['status', '']
     assert any(p['name'] == 'live' and p['value']['value'] == 'polite' for p in status['properties'])
     assert ('link', 'Veure la previsió') in tree
-    print('Chrome accessibility tree: five groups, choices, omit buttons, range, live status and link checked.')
+    print('Chrome accessibility tree: three groups, choices, omit buttons, range, live status and link checked.')
 
 
 def rehearse(page, url, args):
@@ -68,44 +68,43 @@ def rehearse(page, url, args):
         page.wait_for_function('window.printRequested')
         page.pdf(path=args.output / filename, prefer_css_page_size=True, print_background=True, tagged=True)
 
-    back = link(page, 'Torna al quadern')
     audit('welcome')
-    prepare_laia(page)
-    link(page, 'Llibre de comptes').tap()
-    prepare_ledger(page)
-    verify_total(page, 'Ajuts sense assignar', r'^60,00')
-    back.tap()
-    expect(page.locator('.weather-source')).to_contain_text('Mostra sintètica')
+    prepare_marc(page)
+    back = tab_link(page, 'Avui')
     audit('home')
     shot('home', '.masthead', 0)
-    shot('weather', '.weather-card')
-    link(page, 'Registre d’avui').tap()
+    link(page, 'Edita el registre').tap()
     expect(button(page, 'Desa el registre')).to_be_enabled()
     shot('blank', '#check-in-title')
-    for index, name in enumerate(['Cap símptoma', '3', 'Regular', 'Alt', 'Moderada']):
-        page.get_by_role('checkbox' if index == 0 else 'radio', name=name, exact=True).tap()
-        shot('choice' + str(index + 1), '#check-in-title')
+    page.get_by_role('checkbox', name='Cap símptoma', exact=True).tap()
+    page.get_by_role('radio', name='6', exact=True).tap()
+    page.get_by_role('group', name='Estrès d’avui').get_by_role('radio', name='4', exact=True).tap()
     save_at_edge(page)
     check_browser_accessibility(page)
     audit('saved')
     shot('saved', '.diary-status', 560)
     link(page, 'Veure la previsió').tap()
-    expect(page.locator('.prediction')).to_contain_text('71 parelles de dies')
-    expect(page.locator('.prediction')).to_contain_text('Similar al que és habitual')
-    factors = page.locator('.prediction li')
-    expect(factors).to_have_count(2)
-    expect(factors.nth(0)).to_contain_text('Fatiga d’avui · associació a l’alça')
-    expect(factors.nth(1)).to_contain_text('Son d’ahir a la nit · associació a la baixa')
+    expect(page.locator('.prediction-metrics dd').first).to_have_text('6,2 / 10')
+    expect(page.locator('.weather-source')).to_contain_text('Mostra sintètica')
     shot('forecast', '.prediction')
+    page.locator('.analysis-toggle > summary').tap()
+    shot('weather', '.weather-card')
+    page.locator('.analysis-toggle > summary').tap()
+    page.locator('summary').filter(has_text='Pla per a demà').tap()
     button(page, 'Desa el pla').tap()
     expect(page.get_by_text('Descans · Tarda', exact=True)).to_be_visible()
     shot('plan', '.tomorrow-plan', 260)
     audit('plan')
 
     back.tap()
-    link(page, 'Llibre de comptes').tap()
+    tab_link(page, 'Despeses').tap()
+    expect(page.locator('.ledger-actions')).to_be_visible()
+    for control in page.locator('.ledger-actions > details > summary').all():
+        control.click()
+    page.locator('.ledger-manage > summary').click()
+    save(page, 'Retira l’assignació')
     field(page, 'Data de càlcul', '2026-11-24')
-    expect(page.get_by_text('Aprovada, pendent de cobrament')).to_be_visible()
+    expect(page.get_by_text('Aprovada, pendent de cobrament', exact=True)).to_be_visible()
     verify_total(page, 'Espera de la decisió', r'^18 dies$')
     verify_total(page, 'Espera del cobrament', r'^22 dies$')
     verify_total(page, 'Cost net de la família', r'^100,00')
@@ -125,7 +124,7 @@ def rehearse(page, url, args):
     shot('matched', 'section:has(#match-amount)')
     audit('ledger')
 
-    back.tap()
+    tab_link(page, 'Més').tap()
     link(page, 'Resum per a la visita').tap()
     option(page, 'Període del resum', '30 dies')
     report = page.get_by_role('article', name='Previsualització del resum')
@@ -144,22 +143,24 @@ def rehearse(page, url, args):
     print_summary('visita-familia.pdf')
     audit('summary')
 
-    back.tap()
+    tab_link(page, 'Més').tap()
     link(page, 'Permisos i dades').tap()
     expect(page.get_by_role('switch', name='Ús per a la recerca')).not_to_be_checked()
     shot('permissions', '#consent-research-title', 512)
     audit('permissions')
-    back.tap()
+    tab_link(page, 'Més').tap()
     link(page, 'Recerca amb dades sintètiques').tap()
     expect(button(page, 'Descarrega el CSV')).to_have_count(0)
     audit('research')
     back.tap()
-    link(page, 'Historial').tap()
+    tab_link(page, 'Historial').tap()
     expect(heading(page, 'Historial')).to_be_visible()
     audit('history')
     back.tap()
     page.context.set_offline(True)
     assert page.reload().from_service_worker
+    tab_link(page, 'Previsió').tap()
+    page.locator('summary').filter(has_text='Pla per a demà').tap()
     expect(page.get_by_text('Descans · Tarda', exact=True)).to_be_visible()
     shot('offline', '.masthead', 0)
     print('Demo checked: grant, family balance, 2 clinic views, research off and cached plan.')

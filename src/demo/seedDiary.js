@@ -1,10 +1,11 @@
+import { presentationDiary } from './presentation.js'
+import { writeProtected } from '../storageCrypto.js'
 import { generateDemoDiary } from './scenarios.js'
 
-export function initializeDemoDiary(profile, transaction) {
+export async function initializeDemoDiary(profile, transaction) {
   if (!profile.demo || profile.demo.diaryInitialized) return
   const days = transaction.objectStore('diaryDays')
-  for (const day of generateDemoDiary(profile.demo.scenarioId)) {
-    days.add({ personId: profile.personId, ...day })
-  }
+  const rows = profile.demo.presentation ? presentationDiary(profile) : generateDemoDiary(profile.demo.scenarioId).map(day => ({ personId: profile.personId, ...day }))
+  await writeProtected(days, rows, 'add')
   profile.demo.diaryInitialized = true
 }

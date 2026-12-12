@@ -5,12 +5,12 @@ import { calculatePersonalBaseline } from '../src/prediction/baseline.js'
 const args = process.argv.slice(2)
 const [scenarioId = 'laia', cutoff = DEMO_TIME, ...extra] = args.filter(value => value !== '--weather')
 if (extra.length) {
-  throw new Error('Usage: npm run baseline -- [laia|marc|nou] [timestamp] [--weather]')
+  throw new Error('Usage: npm run baseline -- [laia|marc|nora|nou] [timestamp] [--weather]')
 }
 const weatherEnabled = args.includes('--weather')
 const scenario = getScenario(scenarioId)
 const profile = {
-  personId: scenario.id,
+  personId: scenario.id, weatherCityId: 'demo',
   demo: { scenarioId },
   consentDecisions: [
     { purpose: 'diary', enabled: true, version: CONSENT_VERSION },

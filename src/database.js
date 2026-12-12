@@ -1,8 +1,11 @@
+import { keyStore, migrateStorage, rawResult as requestResult } from './storageCrypto.js'
+export { requestResult }
+
 // Keep the trial's resets and cross-tab notifications out of the regular notebook.
 export const trialMode = new URLSearchParams(globalThis.location?.search).get('prova') === '1'
 const databaseName = trialMode ? 'dema-millor-prova' : 'dema-millor'
 export const profileChannel = databaseName + '-profiles'
-const databaseVersion = 5
+const databaseVersion = 7
 export const selectionKey = 'activePersonId'
 
 function openDatabase() {
@@ -35,6 +38,16 @@ function openDatabase() {
         const data = request.result.createObjectStore('profileData', { keyPath: ['personId', 'area'] })
         data.createIndex('byPerson', 'personId')
       }
+      // Both v6 variants exist. Never replace the key of an encrypted diary.
+      if (!request.result.objectStoreNames.contains('voiceNotes')) {
+        const notes = request.result.createObjectStore('voiceNotes', { keyPath: ['personId', 'localDay', 'recordedAt'] })
+        notes.createIndex('byPerson', 'personId')
+      }
+      if (request.result.objectStoreNames.contains(keyStore)) return
+      request.result.createObjectStore(keyStore)
+      migrateStorage(request.transaction).catch(() => {
+        try { request.transaction.abort() } catch {}
+      })
     }
     request.onerror = () => reject(request.error)
     request.onsuccess = () => {
@@ -43,13 +56,6 @@ function openDatabase() {
       if (blocked) database.close()
       else resolve(database)
     }
-  })
-}
-
-export function requestResult(request) {
-  return new Promise((resolve, reject) => {
-    request.onsuccess = () => resolve(request.result)
-    request.onerror = () => reject(request.error)
   })
 }
 
@@ -63,7 +69,7 @@ export async function removePersonRows(transaction, storeName, personId) {
 export async function runTransaction(storeNames, mode, operation) {
   const database = await openDatabase()
   try {
-    const transaction = database.transaction(storeNames, mode)
+    const transaction = database.transaction([...new Set([storeNames, keyStore].flat())], mode)
     const committed = new Promise((resolve, reject) => {
       transaction.oncomplete = resolve
       transaction.onabort = () => reject(transaction.error ?? new DOMException('Transaction aborted.', 'AbortError'))

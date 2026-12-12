@@ -1,5 +1,6 @@
+import { readProtected, writeProtected } from '../storageCrypto.js'
 import { madridCalendarDay } from '../calendar.js'
-import { CONSENT_PURPOSES, CONSENT_VERSION, isConsentGranted, latestDecision } from '../consent/permissions.js'
+import { CONSENT_PURPOSES, CONSENT_VERSION, initialPermissions, isConsentGranted, latestDecision } from '../consent/permissions.js'
 import { removePersonRows, requestResult, runTransaction, selectionKey } from '../database.js'
 import { initializeDemoDiary } from '../demo/seedDiary.js'
 
@@ -20,7 +21,7 @@ export function transactProfiles(updateProfiles, extraStores = []) {
     const profileStore = transaction.objectStore('profiles')
     const settings = transaction.objectStore('settings')
     const [profiles, savedSelection] = await Promise.all([
-      requestResult(profileStore.getAll()), requestResult(settings.get(selectionKey)),
+      readProtected(profileStore.getAll()), requestResult(settings.get(selectionKey)),
     ])
     const savedId = savedSelection ?? null
     const requestedId = updateProfiles ? await updateProfiles(profiles, profileStore, savedId) : savedId
@@ -46,10 +47,14 @@ export function newProfile(name) {
   return { personId, name, createdAt, createdDay: madridCalendarDay(createdAt) }
 }
 
-export function createProfile() {
-  return transactProfiles((profiles, profileStore) => {
+export function createProfile({ startDiary = false } = {}) {
+  return transactProfiles(async (profiles, profileStore) => {
     const profile = newProfile(nextProfileName(profiles.filter(item => !item.demo)))
-    profileStore.add(profile)
+    if (startDiary) {
+      profile.personal = true
+      profile.consentDecisions = initialPermissions(['diary'])
+    }
+    await writeProtected(profileStore, [profile], 'add')
     profiles.push(profile)
     return profile.personId
   })
@@ -74,7 +79,7 @@ export function requireCurrentProfile(profiles, activePersonId, personId) {
 }
 
 export function setConsent(personId, purpose, enabled) {
-  return transactProfiles((profiles, profileStore, activePersonId) => {
+  return transactProfiles(async (profiles, profileStore, activePersonId) => {
     const profile = requireCurrentProfile(profiles, activePersonId, personId)
     if (!CONSENT_PURPOSES.includes(purpose) || typeof enabled !== 'boolean') {
       throw new TypeError('Expected a supported consent purpose and a boolean choice.')
@@ -89,16 +94,19 @@ export function setConsent(personId, purpose, enabled) {
       version: CONSENT_VERSION,
       decidedAt: new Date().toISOString(),
     })
-    if (purpose === 'diary' && enabled) initializeDemoDiary(profile, profileStore.transaction)
-    profileStore.put(profile)
+    if (purpose === 'assistant' && !enabled) {
+      profileStore.transaction.objectStore('profileData').delete([personId, 'phrasebook'])
+    }
+    if (purpose === 'diary' && enabled) await initializeDemoDiary(profile, profileStore.transaction)
+    await writeProtected(profileStore, [profile])
     return personId
-  }, purpose === 'diary' && enabled ? ['diaryDays'] : [])
+  }, purpose === 'diary' && enabled ? ['diaryDays'] : ['profileData'])
 }
 
 export async function hasConsent(personId, purpose) {
   if (typeof personId !== 'string' || !CONSENT_PURPOSES.includes(purpose)) return false
   return runTransaction('profiles', 'readonly', async transaction => {
-    const profile = await requestResult(transaction.objectStore('profiles').get(personId))
+    const profile = await readProtected(transaction.objectStore('profiles').get(personId))
     return isConsentGranted(profile, purpose)
   })
 }
@@ -109,8 +117,9 @@ export function clearProfile(personId) {
     await removePersonRows(profileStore.transaction, 'diaryDays', personId)
     await removePersonRows(profileStore.transaction, 'weatherHours', personId)
     await removePersonRows(profileStore.transaction, 'profileData', personId)
+    await removePersonRows(profileStore.transaction, 'voiceNotes', personId)
     profileStore.delete(personId)
     profiles.splice(profiles.indexOf(profile), 1)
     return null
-  }, ['diaryDays', 'weatherHours', 'profileData'])
+  }, ['diaryDays', 'weatherHours', 'profileData', 'voiceNotes'])
 }

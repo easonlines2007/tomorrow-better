@@ -1,6 +1,21 @@
 import { sumLedger } from './ledger.js'
 import { applicationTimeline } from './timeline.js'
 
+function inWindow(expense, application, timeline) {
+  return expense && timeline && expense.day >= application.day &&
+    (timeline.excludeEnd ? expense.day < timeline.windowEnd : expense.day <= timeline.windowEnd)
+}
+
+export function suggestedLinks(ledger, { from, through }) {
+  const linked = new Set(eligibleLinks(ledger, through).map(link => link.expenseId))
+  const candidates = ledger.expenses.filter(row => row.day >= from && !linked.has(row.id))
+  return ledger.applications.flatMap(application => {
+    const timeline = applicationTimeline(application, ledger.payments, through)
+    return candidates.filter(expense => inWindow(expense, application, timeline))
+      .map(expense => ({ expense, application }))
+  })
+}
+
 export function eligibleLinks(ledger, through) {
   const expenses = new Map(ledger.expenses.map(row => [row.id, row]))
   const applications = new Map(ledger.applications.map(row => [row.id, row]))
@@ -9,12 +24,11 @@ export function eligibleLinks(ledger, through) {
     const expense = expenses.get(expenseId)
     const application = applications.get(applicationId)
     const timeline = timelines.get(applicationId)
-    return expense && timeline && expense.day >= application.day &&
-      (timeline.excludeEnd ? expense.day < timeline.windowEnd : expense.day <= timeline.windowEnd)
+    return inWindow(expense, application, timeline)
   })
 }
 
-export function financialSummary(ledger, { from = '', through = '9999-12-31' } = {}) {
+export function financialBreakdown(ledger, { from = '', through = '9999-12-31' } = {}) {
   const { careMinutes } = sumLedger(ledger, from, through)
   const links = eligibleLinks(ledger, through)
   const eligible = new Set(links.map(link => link.expenseId))
@@ -38,5 +52,10 @@ export function financialSummary(ledger, { from = '', through = '9999-12-31' } =
   const netCents = inPeriod.reduce((sum, row) => sum + remainingExpenses.get(row.id), 0)
   const unmatchedCents = [...payments.values()].filter(row => row.day >= from)
     .reduce((sum, row) => sum + remainingPayments.get(row.id), 0)
-  return { frontedCents, matchedCents: frontedCents - netCents, netCents, careMinutes, unmatchedCents, matched }
+  const summary = { frontedCents, matchedCents: frontedCents - netCents, netCents, careMinutes, unmatchedCents, matched }
+  return { summary, inPeriod, payments }
+}
+
+export function financialSummary(ledger, period) {
+  return financialBreakdown(ledger, period).summary
 }

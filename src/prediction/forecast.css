@@ -1,0 +1,49 @@
+.notebook .feature-card.prediction {
+  background: none;
+  border: none;
+  padding: 0;
+  max-width: 760px;
+}
+.notebook .prediction .gauge {
+  background: #204e48 url('../assets/dusk.svg') center / 100% 100% no-repeat;
+  border-radius: 26px;
+  color: #fffef4;
+  padding-block: 20px 24px;
+  margin: 18px 0 22px;
+  box-shadow: 0 8px 20px #16392d12;
+}
+.prediction .gauge dt { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.prediction .gauge dt svg { width: 21px; }
+.prediction .gauge > div:first-child dd { width: min(96%, 15.5rem); margin-block: 9px; }
+.prediction .gauge dd span { bottom: 13%; color: #e4f0e2; }
+.prediction .gauge strong { font-size: clamp(2.6rem, 15vw, 3.8rem); color: #fffef8; }
+.notebook .prediction .comparison dd {
+  background: #fcf9e9;
+  border-radius: 24px;
+  color: #19493c;
+  padding: 5px 13px;
+}
+.prediction .key-effects { display: block; }
+.notebook .prediction .key-effects h2 { font: 400 1.45rem/1.2 var(--serif); margin-bottom: 12px; }
+.prediction .forecast-factors { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(150px,100%),1fr)); gap: 12px; }
+.prediction .forecast-factors > span {
+  position: relative; display: flex; flex-direction: column; align-items: start; gap: 9px;
+  padding: 15px 17px; border-radius: 18px; font-size: 1.03rem;
+}
+.prediction .forecast-factors > .up { background: #fbe8d5; color: #86411b; }
+.prediction .forecast-factors > .down { background: #e1ece0; color: #285643; }
+.prediction .forecast-factors b {
+  position: absolute; right: 12px; top: 12px; display: grid; place-items: center;
+  background: #ffffffa6; border-radius: 50%; width: 32px; height: 32px;
+}
+.prediction > details > summary svg { margin-right: 4px; }
+.prediction > details > summary::after { margin-left: auto; }
+.notebook .prediction .plan-toggle > summary { background: #fffef9; }
+.prediction .model-note { margin: 12px 0 18px; }
+.prediction .method { padding: 18px; border-radius: 18px; background: #fffef9; border: 1px solid var(--line); }
+@media (max-width: 520px) {
+  .notebook .prediction .gauge { background-size: 124% 100%; padding-block: 16px 18px; }
+  .prediction .forecast-factors { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .prediction .forecast-factors > span { padding: 13px; }
+  .prediction .forecast-factors b { top: 10px; }
+}

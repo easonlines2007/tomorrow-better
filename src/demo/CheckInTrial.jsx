@@ -1,3 +1,4 @@
+import { t, localized } from '../language.js'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { trialMode } from '../database.js'
 import { SCALES } from '../diary/answers.js'
@@ -35,11 +36,11 @@ export function useCheckInTrial(profiles, authorized, page) {
   async function start() {
     const next = await profiles.prepareTrial()
     if (!next) return
-    const laia = next.profiles.find(item => item.personId === next.activePersonId)
+    const participant = next.profiles.find(item => item.personId === next.activePersonId)
     window.history.replaceState(null, '', window.location.pathname + window.location.search)
     startedAt.current = null
     setResult(null)
-    setAttempt({ personId: laia.personId, generation: laia.demo.generation })
+    setAttempt({ personId: participant.personId, generation: participant.demo.generation })
   }
 
   function finish(revision, firstSave) {
@@ -59,35 +60,35 @@ export function useCheckInTrial(profiles, authorized, page) {
 
 export function TrialCard({ trial, busy, error }) {
   return <section className="trial-card" aria-labelledby="trial-title">
-    <p className="genre">Prova de registre</p>
-    <h1 id="trial-title">Un dia de <em>la Laia</em></h1>
-    {trial.result?.interrupted && <p role="alert">Prova interrompuda. No hi ha cap temps vàlid.</p>}
-    <p>Registra com es troba avui la Laia. Fes servir només les respostes de la fitxa.</p>
+    <p className="genre">{t("Prova de registre")}</p>
+    <h1 id="trial-title">{t('Dia d’en Marc')}</h1>
+    {trial.result?.interrupted && <p role="alert">{t("Prova interrompuda. No hi ha cap temps vàlid.")}</p>}
+    <p>{t("Registra com es troba avui en Marc. Fes servir només les respostes de la fitxa.")}</p>
     <dl>
-      <div><dt>Símptomes</dt><dd>Cap símptoma</dd></div>
+      <div><dt>{t("Símptomes")}</dt><dd>{t("Cap símptoma")}</dd></div>
       {SCALES.map(({ key, title, options }) =>
-        <div key={key}><dt>{title}</dt><dd>{options[taskLevels[key]]}</dd></div>)}
+        <div key={key}><dt>{t(title)}</dt><dd>{t(options[taskLevels[key]])}</dd></div>)}
     </dl>
-    <p>El temps es compta des que apareix el quadern fins a la primera confirmació de desament.</p>
-    <p className="trial-note">En començar, restableixes la Laia de prova i actives només el seu diari en aquest navegador. Els perfils habituals es conserven.</p>
-    {error && <p role="alert">{error}</p>}
+    <p>{t("El temps es compta des que apareix el quadern fins a la primera confirmació de desament.")}</p>
+    <p className="trial-note">{t("En començar, restableixes en Marc de prova i actives només el seu diari en aquest navegador. Els perfils habituals es conserven.")}</p>
+    {error && <p role="alert">{t(error)}</p>}
     <button className="diary-action" type="button" disabled={busy} onClick={trial.start}>
-      Activa el diari i comença
+      {t("Activa el diari i comença")}
     </button>
-    <a className="consent-back" href="./">Surt de la prova</a>
+    <a className="consent-back" href="./">{t("Surt de la prova")}</a>
   </section>
 }
 
-const seconds = new Intl.NumberFormat('ca-ES', { minimumFractionDigits: 3, maximumFractionDigits: 3 })
+const seconds = localized(Intl.NumberFormat, { minimumFractionDigits: 3, maximumFractionDigits: 3 })
 
 export function TrialResult({ trial }) {
   const { elapsedMs, matches, passed } = trial.result
   return <div className="trial-result">
-    <p role="status">Primer desament · <strong>{seconds.format(elapsedMs / 1000)} s</strong><br />
-      {!matches ? 'Les respostes no coincideixen amb la fitxa.'
-        : passed ? 'Cinc respostes correctes en menys de 30\u00a0s.' : 'Cinc respostes correctes en 30\u00a0s o més.'}
+    <p role="status">{t("Primer desament ·")} <strong>{seconds.format(elapsedMs / 1000)} s</strong><br />
+      {!matches ? t('Les respostes no coincideixen amb la fitxa.')
+        : passed ? t('Cinc respostes correctes en menys de 30\u00a0s.') : t('Cinc respostes correctes en 30\u00a0s o més.')}
     </p>
-    <p>Anota el resultat abans de sortir.</p>
-    <button type="button" className="diary-action" onClick={trial.next}>Nova prova</button>
+    <p>{t("Anota el resultat abans de sortir.")}</p>
+    <button type="button" className="diary-action" onClick={trial.next}>{t("Nova prova")}</button>
   </div>
 }

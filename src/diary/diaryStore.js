@@ -1,13 +1,15 @@
+import { readProtected, writeProtected } from '../storageCrypto.js'
 import { madridCalendarDay, profileInstant } from '../calendar.js'
 import { isConsentGranted } from '../consent/permissions.js'
 import { requestResult, runTransaction, selectionKey } from '../database.js'
+import { forecastInTransaction } from '../prediction/forecastTransaction.js'
 import { normalizeAnswers } from './answers.js'
 
 export function withActiveDiary(personId, mode, operation, otherStores = []) {
   return runTransaction(['profiles', 'settings', 'diaryDays', ...otherStores], mode, async transaction => {
     const [activePersonId, profile] = await Promise.all([
       requestResult(transaction.objectStore('settings').get(selectionKey)),
-      requestResult(transaction.objectStore('profiles').get(personId)),
+      readProtected(transaction.objectStore('profiles').get(personId)),
     ])
     if (!profile || activePersonId !== personId) {
       throw new DOMException('The active profile has changed.', 'InvalidStateError')
@@ -21,19 +23,19 @@ export function withActiveDiary(personId, mode, operation, otherStores = []) {
 
 export function getDiaryDay(personId, localDay) {
   return withActiveDiary(personId, 'readonly', async store => {
-    return (await requestResult(store.get([personId, localDay]))) ?? null
+    return (await readProtected(store.get([personId, localDay]))) ?? null
   })
 }
 
 export function listDiaryDays(personId, firstDay, lastDay) {
-  return withActiveDiary(personId, 'readonly', store => requestResult(
+  return withActiveDiary(personId, 'readonly', store => readProtected(
     store.getAll(IDBKeyRange.bound([personId, firstDay], [personId, lastDay])),
   ))
 }
 
 export function saveDiaryDay(personId, localDay, rawAnswers, expectedRevision, expectedGeneration = 0) {
   return withActiveDiary(personId, 'readwrite', async (store, profile, transaction) => {
-    const existing = await requestResult(store.get([personId, localDay]))
+    const existing = await readProtected(store.get([personId, localDay]))
     const savedAt = new Date().toISOString()
     if ((profile.demo?.generation ?? 0) !== expectedGeneration) {
       throw new DOMException('The demonstration was reset.', 'ConflictError')
@@ -49,7 +51,9 @@ export function saveDiaryDay(personId, localDay, rawAnswers, expectedRevision, e
     const previous = existing?.revisions.at(-1)
     const revision = previous?.revision ?? 0
     // A retry can arrive after the original commit and before the browser saw its result.
-    if (previous && (expectedRevision === revision || expectedRevision === revision - 1)
+    // An explicit save of a pre-archive entry creates its first timestamped forecast.
+    const needsSnapshot = answers.six && previous && !Object.hasOwn(previous, 'forecast')
+    if (previous && ((expectedRevision === revision && !needsSnapshot) || expectedRevision === revision - 1)
       && JSON.stringify(answers) === JSON.stringify(previous.answers)) return existing
     if (expectedRevision !== revision) {
       throw new DOMException('A newer revision exists.', 'ConflictError')
@@ -60,10 +64,11 @@ export function saveDiaryDay(personId, localDay, rawAnswers, expectedRevision, e
       // Simulated edits need a replay order even when the scenario date is frozen.
       availableAt = new Date(Date.parse(profile.demo.clock) + 1).toISOString()
       profile.demo.clock = availableAt
-      transaction.objectStore('profiles').put(profile)
+      await writeProtected(transaction.objectStore('profiles'), [profile])
     }
     day.revisions.push({ revision: revision + 1, savedAt, availableAt, answers })
-    await requestResult(store.put(day))
+    if (answers.six) await forecastInTransaction(transaction, profile, localDay, day)
+    await writeProtected(store, [day])
     return day
-  })
+  }, ['weatherHours'])
 }

@@ -1,11 +1,64 @@
+import { t, localized } from '../language.js'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { madridCalendarDay, profileInstant } from '../calendar.js'
 import { EMPTY_ANSWERS, SCALES, SYMPTOMS } from './answers.js'
 import { getDiaryDay, saveDiaryDay } from './diaryStore.js'
+import { trialMode } from '../database.js'
+import { mockWearable, watchFields } from '../wearable/wearableData.js'
+import SwitchInput from './SwitchInput.jsx'
+import SymptomAdvice from './SymptomAdvice.jsx'
+import { changes } from './symptomChanges.js'
+import { ranges } from '../prediction/fatiguePredict.js'
 import './checkIn.css'
+import DiaryVoice, { Hint, useVoiceDraft } from '../assistant/DiaryVoice.jsx'
 
-const timeFormat = new Intl.DateTimeFormat('ca-ES', { timeZone: 'Europe/Madrid', timeStyle: 'short' })
-const dayFormat = new Intl.DateTimeFormat('ca-ES', { timeZone: 'UTC', day: 'numeric', month: 'long' })
+const ratings = [
+  { key: 'fatigue', title: 'Fatiga', low: 'Gens', high: 'Molta' },
+  { key: 'stress', title: 'Estrès d’avui', low: 'Gens', high: 'Molt' },
+]
+
+function DailyInputs({ inputs, hints, onEdit }) {
+  return <>
+    {ratings.map(({ key, title, low, high }) => {
+      const max = ranges[key][1]
+      return <Question key={key} field={key} title={title} quote={hints[key]} value={inputs[key]} onOmit={() => onEdit(key, null)}>
+        <div className="diary-choices rating-grid">
+          {Array.from({ length: max }, (_, i) => i + 1).map(value =>
+            <Choice key={value} type="radio" name={key} checked={inputs[key] === value}
+              onChange={() => onEdit(key, value)}>{value}</Choice>)}
+        </div>
+        <p className="fatigue-range" id={key + '-range'}><span>1 · {t(low)}</span> <span>{max} · {t(high)}</span></p>
+      </Question>
+    })}
+  </>
+}
+
+function WatchFields({ inputs, onEdit, personal, hints }) {
+  const details = useRef(null)
+  const quote = key => hints[key === 'sleep' ? 'sleepHours' : key]
+  useLayoutEffect(() => {
+    for (const { key } of watchFields) {
+      if (quote(key) === undefined) continue
+      details.current.open = true
+      details.current.querySelector('[name="' + key + '"]').value = inputs[key]
+    }
+  }, [hints])
+  return (
+    <details className="watch-inputs" ref={details}>
+      <summary>{t(personal ? 'Son, pols, passos i temperatura' : 'Rellotge simulat')}</summary>
+      <p>{t('Aquestes quatre dades, la fatiga i l’estrès permeten calcular la previsió.')}</p>
+      <div>{watchFields.map(({ key, label, unit }) =>
+        <label key={key}>{t(label)} ({t(unit)})
+          <Hint quote={quote(key)} />
+          <input name={key} type="number" step={key === 'steps' ? 1 : 'any'} min={ranges[key][0]} max={ranges[key][1]}
+            defaultValue={inputs[key] ?? ''} onChange={event => onEdit(key, event.target.value === '' ? null : event.target.valueAsNumber)} />
+        </label>)}</div>
+    </details>
+  )
+}
+
+const timeFormat = localized(Intl.DateTimeFormat, { timeZone: 'Europe/Madrid', timeStyle: 'short' })
+const dayFormat = localized(Intl.DateTimeFormat, { timeZone: 'UTC', day: 'numeric', month: 'long' })
 
 function Choice({ type, name, checked, onChange, children }) {
   return (
@@ -16,7 +69,7 @@ function Choice({ type, name, checked, onChange, children }) {
   )
 }
 
-function Question({ field, title, value, onOmit, children }) {
+function Question({ field, title, quote, value, onOmit, children }) {
   const group = useRef(null)
   function omit() {
     // The omit button disappears. Keep keyboard navigation in the same question.
@@ -25,13 +78,14 @@ function Question({ field, title, value, onOmit, children }) {
   }
   return (
     <fieldset ref={group} className="diary-question" aria-labelledby={`question-${field}`}
-      aria-describedby={field === 'fatigue' ? 'fatigue-range' : undefined}>
+      aria-describedby={field === 'fatigue' || (!trialMode && field === 'stress') ? field + '-range' : undefined}>
       <div className="question-heading">
-        <strong id={`question-${field}`}>{title}</strong>
+        <strong id={`question-${field}`}>{t(title)}</strong>
         {value !== null
-          ? <button type="button" className="omit-answer" aria-label={`Omet ${title}`} onClick={omit}>Omet</button>
-          : <small>Sense resposta</small>}
+          ? <button type="button" className="omit-answer" aria-label={`${t('Omet')} ${t(title)}`} onClick={omit}>{t("Omet")}</button>
+          : <small>{t("Sense resposta")}</small>}
       </div>
+      <Hint quote={quote} />
       {children}
     </fieldset>
   )
@@ -39,19 +93,21 @@ function Question({ field, title, value, onOmit, children }) {
 
 function errorText(cause) {
   switch (cause?.name) {
-    case 'DayChangedError': return 'Ha començat un altre dia. Carrega el registre d’avui per continuar.'
-    case 'ConflictError': return 'El registre ha canviat en una altra pestanya. Carrega la darrera versió abans de continuar.'
-    case 'NotAllowedError': return 'Cal autoritzar el diari de salut per accedir al registre.'
-    case 'InvalidStateError': return 'El perfil actiu ha canviat. Torna al quadern per continuar.'
-    default: return 'No s’ha pogut accedir al registre. Torna-ho a provar.'
+    case 'DayChangedError': return t('Ha començat un altre dia. Carrega el registre d’avui per continuar.')
+    case 'ConflictError': return t('El registre ha canviat en una altra pestanya. Carrega la darrera versió abans de continuar.')
+    case 'NotAllowedError': return t('Cal autoritzar el diari de salut per accedir al registre.')
+    case 'InvalidStateError': return t('El perfil actiu ha canviat. Torna al quadern per continuar.')
+    default: return t('No s’ha pogut accedir al registre. Torna-ho a provar.')
   }
 }
 
-function DiaryForm({ profile, onSaved, onReload, onReceipt, feedback }) {
+function DiaryForm({ profile, consent, assisted, onSaved, onReload, onReceipt, feedback }) {
   const { personId, demo } = profile
   const [day] = useState(() => madridCalendarDay(profileInstant(profile)))
   const [latest, setLatest] = useState(null)
   const [answers, setAnswers] = useState(EMPTY_ANSWERS)
+  const voice = useVoiceDraft(profile, answers, setAnswers)
+  const [recording, setRecording] = useState(false)
   const [phase, setPhase] = useState('loading')
   const [message, setMessage] = useState('')
   const mounted = useRef(false)
@@ -63,11 +119,12 @@ function DiaryForm({ profile, onSaved, onReload, onReceipt, feedback }) {
   useLayoutEffect(() => {
     if (pendingReceipt.current && latest === pendingReceipt.current.revision) {
       // A save button at the bottom edge can otherwise leave confirmation off-screen.
+      if (assisted) receipt.current.focus({ preventScroll: true })
       receipt.current.scrollIntoView({ block: 'nearest' })
       onReceipt?.(latest, pendingReceipt.current.firstSave)
       pendingReceipt.current = null
     }
-  }, [latest, onReceipt])
+  }, [latest, onReceipt, assisted])
 
   useLayoutEffect(() => {
     if (hasFeedback) receipt.current?.scrollIntoView({ block: 'nearest' })
@@ -80,7 +137,10 @@ function DiaryForm({ profile, onSaved, onReload, onReceipt, feedback }) {
       if (!active) return
       const current = record?.revisions.at(-1) ?? null
       setLatest(current)
-      setAnswers(current?.answers ?? EMPTY_ANSWERS)
+      const saved = current?.answers ?? EMPTY_ANSWERS
+      setAnswers(trialMode || saved.six ? saved : {
+        ...saved, six: { fatigue: null, stress: null, ...(profile.personal ? { sleep: null, pulse: null, steps: null, skin: null } : mockWearable(profile)) },
+      })
       setPhase('ready')
     }).catch(cause => {
       if (!active) return
@@ -108,7 +168,7 @@ function DiaryForm({ profile, onSaved, onReload, onReceipt, feedback }) {
   }, [day, demo])
 
   function answer(field, value) {
-    setAnswers(previous => ({ ...previous, [field]: value }))
+    voice.edited(field, value)
     setMessage('')
   }
 
@@ -118,9 +178,20 @@ function DiaryForm({ profile, onSaved, onReload, onReceipt, feedback }) {
     answer('symptoms', next.length ? next : null)
   }
 
+  function toggleChange(key) {
+    const before = answers.changes ?? []
+    answer('changes', before.includes(key) ? before.filter(item => item !== key) : [...before, key])
+    if (answers.symptoms?.length === 0) answer('symptoms', null)
+  }
+
+  function noSymptoms() {
+    answer('symptoms', answers.symptoms?.length === 0 ? null : [])
+    answer('changes', [])
+  }
+
   async function save(event) {
     event.preventDefault()
-    if (saving.current || phase !== 'ready') return
+    if (recording || saving.current || phase !== 'ready') return
     saving.current = true
     setPhase('saving')
     setMessage('')
@@ -130,6 +201,7 @@ function DiaryForm({ profile, onSaved, onReload, onReceipt, feedback }) {
       const current = record.revisions.at(-1)
       pendingReceipt.current = { revision: current, firstSave: latest === null }
       setLatest(current)
+      voice.saved(current.answers)
       setAnswers(current.answers)
       setPhase('ready')
       onSaved()
@@ -144,69 +216,87 @@ function DiaryForm({ profile, onSaved, onReload, onReceipt, feedback }) {
     }
   }
 
-  if (phase === 'loading') return <p role="status">Carregant el registre…</p>
+  if (phase === 'loading') return <p className="reading-status" role="status">{t("Carregant el registre…")}</p>
   if (phase === 'unavailable') return (
-    <div><p role="alert">{message}</p><button className="diary-action" type="button" onClick={onReload}>Torna-ho a provar</button></div>
+    <div><p role="alert">{t(message)}</p><button className="diary-action" type="button" onClick={onReload}>{t("Torna-ho a provar")}</button></div>
   )
 
   return (
     <form className="diary-form" onSubmit={save}>
-      <p className="diary-date"><time dateTime={day}>{dayFormat.format(new Date(day + 'T12:00:00Z'))}</time> · Pots ometre qualsevol resposta.</p>
-      <fieldset className="diary-fields" disabled={phase !== 'ready'} aria-label="Respostes d’avui">
-        <Question field="symptoms" title="Símptomes" value={answers.symptoms} onOmit={() => answer('symptoms', null)}>
+      <p className="diary-date"><time dateTime={day}>{dayFormat.format(new Date(day + 'T12:00:00Z'))}</time> {trialMode && t("· Pots ometre qualsevol resposta.")}</p>
+      {!trialMode && phase === 'ready' && <DiaryVoice voice={voice} profile={profile} day={day} consent={consent} onRecording={setRecording} />}
+      {assisted && phase === 'ready' && <SwitchInput personal={profile.personal} answers={answers} ratings={ratings}
+        answer={answer} toggleSymptom={toggleSymptom} noSymptoms={noSymptoms} toggleChange={toggleChange} />}
+      <fieldset className="diary-fields" disabled={phase !== 'ready'} aria-label={t("Respostes d’avui")}>
+        {!trialMode && <DailyInputs hints={voice.hints} inputs={answers.six} onEdit={(key, value) =>
+          answer('six', { ...answers.six, [key]: value })} />}
+        <Question field="symptoms" quote={voice.hints.symptoms} title={t("Símptomes")} value={answers.symptoms} onOmit={() => answer('symptoms', null)}>
           <div className="diary-choices symptom-choices">
             <Choice type="checkbox" checked={answers.symptoms?.length === 0}
-              onChange={() => answer('symptoms', answers.symptoms?.length === 0 ? null : [])}>Cap símptoma</Choice>
+              onChange={noSymptoms}>{t("Cap símptoma")}</Choice>
             {SYMPTOMS.map(({ value, label }) => (
               <Choice key={value} type="checkbox" checked={answers.symptoms?.includes(value) ?? false}
-                onChange={() => toggleSymptom(value)}>{label}</Choice>
+                onChange={() => toggleSymptom(value)}>{t(label)}</Choice>
             ))}
           </div>
         </Question>
-        {SCALES.map(({ key, title, options }) => (
-          <Question key={key} field={key} title={title} value={answers[key]} onOmit={() => answer(key, null)}>
+        {!trialMode && answers.symptoms?.length !== 0 && <>
+          <details className="changes-input">
+            <summary>{t('Canvis dels símptomes (opcional)')}{answers.changes?.length ? ' · ' + answers.changes.length : ''}</summary>
+            <div className="diary-choices">{Object.entries(changes).map(([key, text]) =>
+              <Choice key={key} type="checkbox" checked={answers.changes?.includes(key) ?? false}
+                onChange={() => toggleChange(key)}>{t(text)}</Choice>)}</div>
+          </details>
+          <SymptomAdvice flags={answers.changes} />
+        </>}
+        {!trialMode && latest && !latest.answers.six &&
+          <p>{t("El registre anterior té una altra escala. Torna a valorar la fatiga i l’estrès per obtenir la previsió.")}</p>}
+        {!trialMode && <WatchFields hints={voice.hints} personal={profile.personal} inputs={answers.six} onEdit={(key, value) =>
+          answer('six', { ...answers.six, [key]: value })} />}
+        {SCALES.filter(({ key }) => trialMode || (['sleep', 'activity'].includes(key) && answers[key] != null)).map(({ key, title, options }) => (
+          <Question key={key} field={key} title={title} quote={voice.hints[key]} value={answers[key]} onOmit={() => answer(key, null)}>
             <div className={`diary-choices scale-choices ${key === 'fatigue' ? 'numeric-choices' : ''}`}>
               {options.map((label, index) => (
                 <Choice key={label} type="radio" name={key} checked={answers[key] === index}
-                  onChange={() => answer(key, index)}>{label}</Choice>
+                  onChange={() => answer(key, index)}>{t(label)}</Choice>
               ))}
             </div>
-            {key === 'fatigue' && <p className="fatigue-range" id="fatigue-range"><span>0 · Gens</span> <span>4 · Molta</span></p>}
+            {key === 'fatigue' && <p className="fatigue-range" id="fatigue-range"><span>{t("0 · Gens")}</span> <span>{t("4 · Molta")}</span></p>}
           </Question>
         ))}
       </fieldset>
-      {message && <p role="alert" className="diary-error">{message}</p>}
+      {message && <p role="alert" className="diary-error">{t(message)}</p>}
       {phase === 'reload'
-        ? <button className="diary-action" type="button" onClick={onReload}>Carrega el registre actual</button>
-        : <button className="diary-action" type="submit" aria-disabled={phase === 'saving'}>Desa el registre</button>}
-      <div ref={receipt} className="diary-receipt">
+        ? <button className="diary-action" type="button" onClick={onReload}>{t("Carrega el registre actual")}</button>
+        : <button className="diary-action" type="submit" disabled={recording} aria-disabled={phase === 'saving'}>{t("Desa el registre")}</button>}
+      <div ref={receipt} className="diary-receipt" tabIndex={assisted ? -1 : undefined}>
         <p role="status" className="diary-status">
-          {phase === 'saving' ? 'Desant…' : latest && (answers === latest.answers
-            ? <>Registre desat · revisió {latest.revision} · <time dateTime={latest.savedAt}>{timeFormat.format(new Date(latest.savedAt))}</time></>
-            : 'Canvis pendents de desar.')}
+          {phase === 'saving' ? t('Desant…') : latest && (answers === latest.answers
+            ? <>{t("Registre desat · revisió")} {latest.revision} · <time dateTime={latest.savedAt}>{timeFormat.format(new Date(latest.savedAt))}</time></>
+            : t('Canvis pendents de desar.'))}
         </p>
         {feedback}
       </div>
-      {latest && answers === latest.answers && <a className="consent-back" href="#previsio">Veure la previsió</a>}
+      {!trialMode && latest && answers === latest.answers && <a className="consent-back" href="#previsio">{t("Veure la previsió")}</a>}
     </form>
   )
 }
 
-export default function CheckIn({ profile, authorized, onSaved, onReceipt, feedback }) {
+export default function CheckIn({ profile, consent, assisted, authorized, onSaved, onReceipt, feedback }) {
   const [attempt, setAttempt] = useState(0)
   return (
     <section className="check-in" aria-labelledby="check-in-title">
-      <a className="consent-back" href="#"><span aria-hidden="true">←</span> Torna al quadern</a>
+      {trialMode && <a className="consent-back" href="#">{t("Torna al quadern")}</a>}
       <header className="check-in-heading">
-        <p className="genre">{profile.name}</p>
-        <h1 id="check-in-title">Registre d’avui</h1>
+
+        <h1 id="check-in-title">{t("Registre d’avui")}</h1>
       </header>
       {authorized
-        ? <DiaryForm key={attempt} profile={profile} onSaved={onSaved} onReceipt={onReceipt}
+        ? <DiaryForm consent={consent} assisted={assisted} key={attempt} profile={profile} onSaved={onSaved} onReceipt={onReceipt}
             feedback={feedback} onReload={() => setAttempt(n => n + 1)} />
         : <div className="diary-locked">
-            <p>Per registrar com et trobes, activa el permís del diari de salut per a aquest perfil.</p>
-            <a className="consent-back" href="#permisos">Permisos i dades</a>
+            <p>{t("Per registrar com et trobes, activa el permís del diari de salut per a aquest perfil.")}</p>
+            <a className="consent-back" href="#permisos">{t("Permisos i dades")}</a>
           </div>}
     </section>
   )

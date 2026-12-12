@@ -1,8 +1,13 @@
 const HOUR = 3_600_000
 export const WEATHER_LOOKBACK_MS = 30 * HOUR
 
+export function selectedCity(profile) {
+  return profile.weatherCityId ?? (profile.demo ? 'barcelona' : null)
+}
+
 export function weatherSeries(profile) {
-  return [profile.personId, profile.demo ? 'demo' : 'open-meteo', profile.demo ? 'barcelona' : profile.weatherCityId]
+  const city = selectedCity(profile)
+  return city === 'demo' ? [profile.personId, 'demo', 'barcelona'] : [profile.personId, 'open-meteo', city]
 }
 
 // The end of a pair must fall in the last 24 elapsed hours. Its partner can
@@ -31,10 +36,12 @@ export function summarizeWeather(hours, cutoff) {
     availableAt = Math.max(availableAt, Date.parse(hour.availableAt), Date.parse(earlier.availableAt))
   }
   return {
+    tomorrow: latest.tomorrow ?? null,
+    outlook: latest.outlook ?? null,
     source: latest.source, cityId: latest.cityId, validAt: latest.validAt,
     availableAt: new Date(availableAt).toISOString(),
     temperatureC: latest.temperatureC, relativeHumidityPct: latest.relativeHumidityPct,
-    surfacePressureHpa: latest.surfacePressureHpa,
+    surfacePressureHpa: latest.surfacePressureHpa, daylightHours: latest.daylightHours ?? null,
     maxSixHourChangeC: maxSixHourChangeC === null ? null : Math.round(maxSixHourChangeC * 100) / 100,
   }
 }

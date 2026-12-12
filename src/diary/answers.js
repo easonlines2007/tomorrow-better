@@ -1,3 +1,6 @@
+import { changes } from './symptomChanges.js'
+import { normalizeInputs } from '../prediction/fatiguePredict.js'
+
 export const EMPTY_ANSWERS = Object.freeze({
   symptoms: null, fatigue: null, sleep: null, stress: null, activity: null,
 })
@@ -30,6 +33,22 @@ export function normalizeAnswers(raw) {
       throw new TypeError('Invalid scale choice.')
     }
     answers[key] = value
+  }
+  if (raw.changes != null) {
+    if (!Array.isArray(raw.changes) || raw.changes.some(key => !Object.hasOwn(changes, key))) {
+      throw new TypeError('Invalid symptom change.')
+    }
+    if (raw.changes.length) {
+      answers.changes = Object.keys(changes).filter(key => raw.changes.includes(key))
+      if (answers.symptoms?.length === 0) answers.symptoms = null
+    }
+  }
+  if (raw.six) {
+    answers.six = normalizeInputs(raw.six, true)
+    // Only legacy consumers (symptoms and the whitelisted CSV) use coarse scales.
+    const { fatigue, stress } = answers.six
+    answers.fatigue = fatigue === null ? null : Math.round((fatigue - 1) * 4 / 9)
+    answers.stress = stress === null ? null : Math.round((stress - 1) / 2)
   }
   return answers
 }

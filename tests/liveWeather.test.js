@@ -23,6 +23,10 @@ test('empty, future and invalid measurements do not masquerade as current weathe
   assert.equal(hours.length, 2)
   assert.equal(hours[0].relativeHumidityPct, null)
   assert.equal(hours[1].temperatureC, 0)
+  assert.equal(hours[1].surfacePressureHpa, 1012)
+  const legacy = fixture(Date.parse(received))
+  delete legacy.hourly.surface_pressure
+  assert.equal(forecastHours(legacy, received)[1].surfacePressureHpa, null)
   assert.equal(hours[1].availableAt, received)
   assert.equal(isFreshWeather(hours[1], Date.parse(received)), true)
   assert.equal(isFreshWeather(hours[1], Date.parse(received) + 3_600_000), false)
@@ -33,7 +37,10 @@ test('empty, future and invalid measurements do not masquerade as current weathe
 test('request uses only city-level variables, no cookies or referrer, and can time out', async () => {
   await fetchCityHours('girona', { fetchImpl: async (url, init) => {
     assert.equal(url.origin + url.pathname, 'https://api.open-meteo.com/v1/forecast')
-    assert.deepEqual([...url.searchParams.keys()].sort(), ['forecast_hours', 'hourly', 'latitude', 'longitude', 'past_hours', 'timeformat'])
+    assert.deepEqual([...url.searchParams.keys()].sort(), ['daily', 'forecast_days', 'forecast_hours', 'hourly', 'latitude', 'longitude', 'past_days', 'past_hours', 'timeformat', 'timezone'])
+    assert.equal(url.searchParams.get('hourly'), 'temperature_2m,relative_humidity_2m,surface_pressure')
+    assert.equal(url.searchParams.get('daily'), 'daylight_duration,temperature_2m_max')
+    assert.equal(url.searchParams.get('timezone'), 'Europe/Madrid')
     assert.equal(init.credentials, 'omit')
     assert.equal(init.referrerPolicy, 'no-referrer')
     return response()
@@ -86,4 +93,20 @@ test('late responses are discarded even after revoke/regrant or a round trip to 
     assert.equal(await delayed, false)
     assert.equal(await readWeatherAt(id), null)
   }
+})
+
+test('daylight is converted from seconds for the local day of each hour, including midnight', () => {
+  const at = Date.parse('2026-12-11T23:00:00Z')
+  const body = fixture(at)
+  body.daily_units = { daylight_duration: 's' }
+  body.daily = { time: [at / 1000 - 86400, at / 1000], daylight_duration: [36000, 34200] }
+  const read = () => forecastHours(body, new Date(at).toISOString()).map(hour => hour.daylightHours)
+  assert.deepEqual(read(), [10, 9.5])
+  body.daily_units.temperature_2m_max = '°C'
+  body.daily.temperature_2m_max = [20, 25]
+  const [before, after] = forecastHours(body, new Date(at).toISOString())
+  assert.deepEqual(before.outlook, { day: '2026-12-12', highC: 25 })
+  assert.equal(after.outlook, undefined)
+  body.daily.daylight_duration[1] = -1
+  assert.deepEqual(read(), [10, null])
 })

@@ -21,7 +21,7 @@
 .diary-choice { position: relative; display: flex; min-width: 0; }
 .diary-choice input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .diary-choice span {
-  width: 100%; min-height: 44px; padding: 5px 3px; display: grid; place-items: center; text-align: center;
+  pointer-events: none; width: 100%; min-height: 44px; padding: 5px 3px; display: grid; place-items: center; text-align: center;
   border: 1px solid #bdc5b5; border-radius: 8px; background: #fffef9; color: var(--ink);
   font-size: .92rem; font-weight: 600; line-height: 1.2; overflow-wrap: anywhere;
 }
@@ -59,4 +59,23 @@
 }
 @media (forced-colors: active) {
   .diary-choice input:checked + span { outline: 2px solid Highlight; outline-offset: -3px; }
+}
+
+.rating-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+@container (min-width: 32em) {
+  .rating-grid:has(> :nth-child(10)) { grid-template-columns: repeat(10, minmax(0, 1fr)); }
+}
+.watch-inputs {
+  margin: 14px 0 6px; min-width: 0; border: 1px solid #bdc5b5;
+  border-radius: 14px; padding: 8px 14px 14px; background: #f0f3ea;
+}
+.watch-inputs legend { font-weight: 700; padding-inline: 5px; }
+.watch-inputs p { margin: 0 0 12px; color: #515c51; font-size: .85rem; }
+.watch-inputs > div { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; }
+.watch-inputs label { display: flex; flex-direction: column; justify-content: end; gap: 5px; font-size: .86rem; overflow-wrap: anywhere; }
+.watch-inputs input { width: 100%; padding: 9px; font: inherit; font-size: 1rem; color: var(--ink);
+  border: 1px solid #aeb8a4; border-radius: 8px; background: #fffef9; min-height: 44px; }
+@container (max-width: 18em) {
+  .watch-inputs > div { grid-template-columns: 1fr; }
+  .rating-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }

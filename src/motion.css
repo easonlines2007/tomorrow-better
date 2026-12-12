@@ -1,0 +1,129 @@
+/* All timings are finite. Route changes never wait for an animation. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  :root {
+    --settle: cubic-bezier(.2, .75, .24, 1);
+    --press: 150ms var(--settle);
+    --reveal: 220ms var(--settle);
+  }
+
+  /* The indicator shares the grid track with the first tab, even on resize. */
+  .tabs { animation: rise-in 280ms var(--settle); }
+  .tab-indicator { transition: transform 275ms cubic-bezier(.26,.8,.25,1); }
+  .tabs a { transition: color var(--press), background-color var(--press); }
+  .tabs a svg, .tabs a span { transition: transform var(--press); }
+  .tabs a:active :is(svg,span) { transform: scale(.9); transition-duration: 65ms; }
+  .tabs a[aria-current] svg { animation: tab-select 315ms var(--settle); }
+
+  /* A single, short entrance for each part of the journal. */
+  .welcome h1, .welcome-art, .mode-list button, .first-visit .resume {
+    animation: rise-in 380ms var(--settle) backwards;
+  }
+  .welcome-art { animation-name: cover-in; animation-duration: 520ms; }
+  .welcome h1 em svg { transform-origin: left center; animation: underline-in 410ms 90ms var(--settle) backwards; }
+  .mode-list button:first-child { animation-delay: 50ms; }
+  .mode-list button + button { animation-delay: 100ms; }
+  .first-visit .resume { animation-delay: 130ms; }
+  .notebook .today-panel .primary-link, .notebook .daily-card,
+  .more > .menu-list, .notebook .page-fields > .ledger-actions,
+  .notebook .voice-notes, .notebook .symptom-advice {
+    animation: rise-in 270ms var(--settle) backwards;
+  }
+  .notebook .daily-card + .daily-card, .more .menu-list + h2 + .menu-list { animation-delay: 45ms; }
+  .reading-status { animation: fade-in 130ms 160ms ease backwards; }
+  .prediction > details:not([hidden]), .prediction .gauge, .prediction .key-effects,
+  .notebook .daily-score, .notebook .day-values, .notebook .diary-form,
+  .notebook .home-notice, .notebook .voice-status:not(:empty) {
+    animation: fade-in var(--reveal);
+  }
+
+  /* Details retains its native semantics, including nested and keyboard toggles. */
+  .notebook summary::after { transition: transform var(--reveal); }
+  @supports (interpolate-size: allow-keywords) and selector(::details-content) and (transition-behavior: allow-discrete) {
+    /* WebKit collapses the outer box early with the native visibility
+       toggle. Defer display:none until the closing transition completes. */
+    .notebook details::details-content {
+      interpolate-size: allow-keywords;
+      display: none; content-visibility: visible;
+      height: 0; opacity: 0;
+      overflow: clip; overflow-clip-margin: 6px;
+      transition: height var(--reveal), opacity 150ms ease, display 220ms allow-discrete;
+    }
+    .notebook details[open]::details-content {
+      display: flow-root; height: auto; opacity: 1; transition-property: height, opacity;
+    }
+    @starting-style {
+      .notebook details[open]::details-content { height: 0; opacity: 0; }
+    }
+    /* A quick Tab must never land in a still-clipped or closing field. */
+    .notebook details:not([open]) > :not(summary) { interactivity: inert; pointer-events: none; }
+    .notebook details:not([open]):has(> summary:focus-visible)::details-content,
+    .notebook details:has(> :not(summary):focus-within)::details-content { transition: none; }
+  }
+  @supports not ((interpolate-size: allow-keywords) and selector(::details-content) and (transition-behavior: allow-discrete)) {
+    .notebook details[open] > :not(summary) { animation: fade-in var(--reveal); }
+  }
+
+  .consent-dialog {
+    opacity: 0; transform: translateY(10px) scale(.985);
+    transition: opacity 160ms ease, transform var(--reveal),
+      overlay 220ms allow-discrete, display 220ms allow-discrete;
+  }
+  .consent-dialog[open] { opacity: 1; transform: none; }
+  .consent-dialog::backdrop {
+    opacity: 0;
+    transition: opacity 180ms ease, overlay 180ms allow-discrete, display 180ms allow-discrete;
+  }
+  .consent-dialog[open]::backdrop { opacity: 1; }
+  @starting-style {
+    .consent-dialog[open] { opacity: 0; transform: translateY(12px) scale(.985); }
+    .consent-dialog[open]::backdrop { opacity: 0; }
+  }
+
+  /* Keep the numbers readable while the visual reference draws in. */
+  .gauge-arc { animation: gauge-in 510ms var(--settle); }
+  .gauge-dot { animation: dot-in 220ms 330ms var(--settle) backwards; transform-box: fill-box; transform-origin: center; }
+  .fatigue-bars i { transform-origin: bottom; animation: bar-in 340ms var(--settle) backwards; }
+  .cost-trend figure svg { animation: fade-in 300ms ease; }
+
+  :is(.notebook, .first-visit, .masthead) :where(button, .identity, .primary-link, .daily-card,
+    .menu-list > a, .diary-choice span, .consent-state input, .track) {
+    transition: transform var(--press), background-color var(--press), border-color var(--press), color var(--press);
+  }
+  .track::before, .consent-state input::before {
+    transition: transform var(--reveal), background-color var(--press);
+  }
+  .mode-list button > svg, .menu-list > a svg:last-child, .daily-card h2 svg {
+    transition: transform var(--reveal);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .mode-list button:enabled:hover, .daily-card:hover { transform: translateY(-2px); }
+    .mode-list button:enabled:hover > svg, .menu-list > a:hover svg:last-child,
+    .daily-card:hover h2 svg { transform: translateX(3px); }
+    .diary-choice input:enabled:not(:checked):hover + span { background: #edf3e6; border-color: #8b9c84; }
+    .menu-list > :is(a,button):hover { color: #387457; }
+  }
+  :is(.notebook, .first-visit, .masthead) :is(button:enabled:not([aria-disabled=true]),
+    .identity, .primary-link, .daily-card, .menu-list > a):active {
+    transform: scale(.978); transition-duration: 70ms;
+  }
+  .notebook .diary-choice input:enabled:active + span { transform: scale(.94); transition-duration: 65ms; }
+}
+
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes cover-in {
+  from { opacity: 0; transform: translateY(12px) scale(.975); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes underline-in { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes tab-select {
+  0% { transform: scale(.9); }
+  46% { transform: translateY(-2px) scale(1.09); }
+  100% { transform: none; }
+}
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes gauge-in { from { stroke-dashoffset: 100; } }
+@keyframes dot-in { from { opacity: 0; transform: scale(.65); } to { opacity: 1; transform: none; } }
+@keyframes bar-in { from { transform: scaleY(.1); } to { transform: scaleY(1); } }

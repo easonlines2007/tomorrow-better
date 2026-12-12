@@ -1,0 +1,18 @@
+.cost-trend, .link-suggestions {
+  margin-block: 20px;
+  padding-block: 14px;
+  border-block: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.cost-trend h3 { margin: 0; }
+.cost-trend figure { max-width: 720px; margin: 16px 0 6px; }
+.cost-trend svg { display: block; width: 100%; max-height: 220px; color: #245844; }
+.cost-trend figure :is(div, figcaption) {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: .9rem;
+}
+.cost-trend summary, .link-suggestions summary { cursor: pointer; padding-block: 12px; font-weight: 650; }
+.cost-trend select { width: 100%; }

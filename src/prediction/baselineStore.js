@@ -1,5 +1,5 @@
+import { readProtected } from '../storageCrypto.js'
 import { madridCalendarDay, profileInstant } from '../calendar.js'
-import { requestResult } from '../database.js'
 import { withActiveDiary } from '../diary/diaryStore.js'
 import { readWeatherSeries } from '../weather/weatherStore.js'
 import { calculatePersonalBaseline } from './baseline.js'
@@ -14,7 +14,7 @@ export async function readBaselineInTransaction(tx, profile, cutoff = profileIns
   const cutoffAt = new Date(cutoff).toISOString()
   const personId = profile.personId
   const [diaryDays, weatherHours] = await Promise.all([
-    requestResult(tx.objectStore('diaryDays').getAll(IDBKeyRange.bound([personId], [personId, day]))),
+    readProtected(tx.objectStore('diaryDays').getAll(IDBKeyRange.bound([personId], [personId, day]))),
     readWeatherSeries(tx, profile, cutoffAt),
   ])
   return calculatePersonalBaseline({ profile, cutoff: cutoffAt, diaryDays, weatherHours })

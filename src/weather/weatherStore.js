@@ -1,38 +1,40 @@
+import { readProtected, writeProtected } from '../storageCrypto.js'
 import { profileInstant } from '../calendar.js'
 import { isConsentGranted } from '../consent/permissions.js'
 import { requestResult, runTransaction, selectionKey } from '../database.js'
 import { generateDemoWeather } from '../demo/scenarios.js'
-import { summarizeWeather, weatherSeries, WEATHER_LOOKBACK_MS } from './snapshot.js'
+import { selectedCity, summarizeWeather, weatherSeries, WEATHER_LOOKBACK_MS } from './snapshot.js'
 import { CITIES, fetchCityHours } from './openMeteo.js'
 import { requireCurrentProfile, transactProfiles } from '../profiles/profileStore.js'
 
 const weatherStores = ['profiles', 'settings', 'weatherHours']
 
-function demoHours(personId) {
-  return generateDemoWeather().map(hour => ({ personId, source: 'demo', cityId: 'barcelona', ...hour }))
+function demoHours(profile) {
+  return generateDemoWeather(profile.demo.clock).map(hour => ({ personId: profile.personId, source: 'demo', cityId: 'barcelona', ...hour }))
 }
 
-export function readWeatherSeries(transaction, profile, cutoffAt) {
+export function readWeatherSeries(transaction, profile, cutoffAt, start = '') {
   if (!isConsentGranted(profile, 'weather')) return []
-  if (profile.demo) return demoHours(profile.personId)
+  if (selectedCity(profile) === 'demo') return demoHours(profile)
   const series = weatherSeries(profile)
   if (!series[2]) return []
-  return requestResult(transaction.objectStore('weatherHours').getAll(
-    IDBKeyRange.bound(series, [...series, cutoffAt, []]),
+  return readProtected(transaction.objectStore('weatherHours').getAll(
+    IDBKeyRange.bound([...series, start], [...series, cutoffAt, []]),
   ))
 }
 
 export function selectWeatherCity(personId, cityId) {
-  return transactProfiles((profiles, store, activeId) => {
+  return transactProfiles(async (profiles, store, activeId) => {
     const profile = requireCurrentProfile(profiles, activeId, personId)
-    if (profile.demo || !isConsentGranted(profile, 'weather')) {
+    if (!isConsentGranted(profile, 'weather')) {
       throw new DOMException('Live city weather is disabled.', 'NotAllowedError')
     }
-    if (cityId !== null && !CITIES.some(city => city.id === cityId)) throw new RangeError('Unknown city.')
+    const alternative = profile.demo ? 'demo' : null
+    if (cityId !== alternative && !CITIES.some(city => city.id === cityId)) throw new RangeError('Unknown city.')
     if (cityId !== (profile.weatherCityId ?? null)) {
       profile.weatherCityId = cityId
       profile.weatherCityRevision = (profile.weatherCityRevision ?? 0) + 1
-      store.put(profile)
+      await writeProtected(store, [profile])
     }
     return personId
   })
@@ -41,7 +43,7 @@ export function selectWeatherCity(personId, cityId) {
 async function authorizedProfile(transaction, personId) {
   const [selected, profile] = await Promise.all([
     requestResult(transaction.objectStore('settings').get(selectionKey)),
-    requestResult(transaction.objectStore('profiles').get(personId)),
+    readProtected(transaction.objectStore('profiles').get(personId)),
   ])
   return selected === personId && isConsentGranted(profile, 'weather') ? profile : null
 }
@@ -66,17 +68,17 @@ export function readWeatherAt(personId, cutoff) {
     const prefix = weatherSeries(profile)
     if (!prefix[2]) return null
     const store = tx.objectStore('weatherHours')
-    if (profile.demo && !profile.demo.weatherInitialized) {
-      for (const hour of demoHours(personId)) store.put(hour)
+    if (prefix[1] === 'demo' && !profile.demo.weatherInitialized) {
+      await writeProtected(store, demoHours(profile))
       profile.demo.weatherInitialized = true
-      tx.objectStore('profiles').put(profile)
+      await writeProtected(tx.objectStore('profiles'), [profile])
     }
-    const at = cutoff === undefined ? profileInstant(profile) : new Date(cutoff).toISOString()
+    const at = new Date(cutoff ?? (prefix[1] === 'demo' ? profileInstant(profile) : Date.now())).toISOString()
     const last = await latestUsableHour(store, prefix, at)
     if (!last) return null
     const start = new Date(Date.parse(last.validAt) - WEATHER_LOOKBACK_MS).toISOString()
     const range = IDBKeyRange.bound([...prefix, start], [...prefix, last.validAt, []])
-    return summarizeWeather(await requestResult(store.getAll(range)), at)
+    return summarizeWeather(await readProtected(store.getAll(range)), at)
   })
 }
 
@@ -87,8 +89,8 @@ export function weatherConsentRevision(profile) {
 // A revoke/regrant or a city round trip invalidates the original HTTP request,
 // even if the device clock did not advance between those actions.
 function requestVersion(profile, cityId) {
-  if (!profile || profile.demo || !cityId || profile.weatherCityId !== cityId) return null
-  return `${weatherConsentRevision(profile)}/${profile.weatherCityRevision}`
+  if (!profile || !cityId || cityId === 'demo' || selectedCity(profile) !== cityId) return null
+  return `${profile.demo?.generation}/${weatherConsentRevision(profile)}/${profile.weatherCityRevision}`
 }
 
 export async function updateCityWeather(personId, cityId, options = {}) {
@@ -100,7 +102,7 @@ export async function updateCityWeather(personId, cityId, options = {}) {
     const current = await authorizedProfile(tx, personId)
     if (options.signal?.aborted || requestVersion(current, cityId) !== version) return false
     const store = tx.objectStore('weatherHours')
-    for (const hour of hours) store.put({ ...hour, personId, cityId, source: 'open-meteo' })
+    await writeProtected(store, hours.map(hour => ({ ...hour, personId, cityId, source: 'open-meteo' })))
     return true
   })
 }

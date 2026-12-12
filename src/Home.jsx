@@ -1,78 +1,63 @@
-import cover from './assets/diari.webp'
-import ProfilePanel from './profiles/ProfilePanel.jsx'
-import DemoLibrary from './demo/DemoLibrary.jsx'
-import WeatherCard from './weather/WeatherCard.jsx'
-import { isConsentGranted } from './consent/permissions.js'
-import Prediction from './prediction/Prediction.jsx'
+import { t, localized } from './language.js'
+import { trialMode } from './database.js'
+import { Icon } from './Navigation.jsx'
+import { summarizeHistory } from './diary/history.js'
+import { useForecast } from './prediction/useForecast.js'
+import ForecastExplanation from './prediction/ForecastExplanation.jsx'
 
-function Note({ icon, title, children }) {
-  return (
-    <details className="note">
-      <summary>
-        <span className="note-icon" aria-hidden="true">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-            strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-            {icon}
-          </svg>
+const date = localized(Intl.DateTimeFormat, { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' })
+const weekday = localized(Intl.DateTimeFormat, { weekday: 'short', timeZone: 'UTC' })
+const number = localized(Intl.NumberFormat, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+
+function Week({ rows, savedCount }) {
+  return <a className="daily-card week" href="#historial">
+    <h2>{t('Últims 7 dies')}<Icon name="arrow" /></h2>
+    <div className="week-strip">{rows.map(({ localDay, answers }) =>
+      <div key={localDay}>
+        <time dateTime={localDay}>{weekday.format(new Date(localDay)).replace('.', '')}</time>
+        <span className={answers ? 'recorded' : ''} aria-label={answers ? t('Desat') : t('Sense registre')}>
+          {answers ? <Icon name="check" size={18} /> : Number(localDay.slice(-2))}
         </span>
-        {title}
-        <span className="toggle" aria-hidden="true" />
-      </summary>
-      <p>{children}</p>
-    </details>
-  )
+      </div>)}</div>
+    <p>{savedCount} / 7 {t('dies registrats')}</p>
+  </a>
 }
 
-export default function Home({ profiles, title, today, notice, onDismissNotice, weekCount }) {
-  const { active, opening } = profiles
-  return <>
-    {notice && <p className="home-notice" role="status">{notice}</p>}
-    <section className="cover" aria-labelledby="cover-title">
-      <div className="cover-copy" aria-live="polite" aria-busy={opening}>
-        <p className="genre">Quadern de benestar</p>
-        <h1 id="cover-title">{active || opening ? <em>{title}</em> : <>El diari de <em>la Laia.</em></>}</h1>
-        {active ? (
-          <p className="intro">{active.demo ? 'Data de la demo' : 'Data de creació'} <time dateTime={active.demo ? today : active.createdDay}>
-            {(active.demo ? today : active.createdDay).split('-').reverse().join('/')}
-          </time></p>
-        ) : (
-          <p className="intro">{opening ? 'Carregant els perfils locals…' : 'Una mirada al dia a dia amb esclerosi múltiple a través d’un personatge fictici.'}</p>
-        )}
-        {active && <div className="diary-links">
-          <a className="primary-link" href="#registre">Registre d’avui</a>
-          <a className="consent-back" href="#historial">Historial</a>
-          <a className="consent-back" href="#comptes">Llibre de comptes</a>
-          <a className="consent-back" href="#visita">Resum per a la visita</a>
-          <a className="consent-back" href="#recerca">Recerca amb dades sintètiques</a>
-        </div>}
-        {weekCount != null && <p className="week-count">Dies registrats aquesta setmana · {weekCount}</p>}
-      </div>
-      <img className="cover-art" src={cover} width="1080" height="720"
-        alt="Il·lustració d’un quadern taronja amb un llapis blau i una branca entre les pàgines." />
-    </section>
-    {active && <Prediction profile={active} today={today}
-      authorized={!profiles.error && isConsentGranted(active, 'diary')} />}
-    <ProfilePanel {...profiles}
-      create={() => { onDismissNotice(); return profiles.create() }}
-      select={id => { onDismissNotice(); return profiles.select(id) }} />
-    <DemoLibrary profiles={profiles} onChange={onDismissNotice} />
-    {!profiles.error && isConsentGranted(active, 'weather') &&
-      <WeatherCard key={active.personId} profile={active} busy={profiles.busy} chooseCity={profiles.chooseCity} />}
-    <section className="notes" aria-labelledby="notes-title">
-      <h2 id="notes-title">Sobre el quadern</h2>
-      <div className="note-list">
-        <Note title="Qui és la Laia?" icon={<>
-          <circle cx="12" cy="8" r="3.5" />
-          <path d="M4.5 20a7.5 7.5 0 0 1 15 0" />
-        </>}>
-          La Laia és el personatge fictici de la portada de demostració. Vol entendre com varia el seu benestar i com organitzar-se per a l’endemà.
-        </Note>
-        <Note title="D’on surten les dades?" icon={<>
-          <path d="m3 8 9-4.5L21 8l-9 4.5zM3 12l9 4.5 9-4.5M3 16l9 4.5 9-4.5" />
-        </>}>
-          Les dades sintètiques són exemples inventats per a la demostració. Pots explorar el quadern sense crear cap compte ni introduir dades personals.
-        </Note>
-      </div>
-    </section>
-  </>
+export default function Home({ profile, today, history, authorized, notice, weatherUpdate }) {
+  const summary = history.records && summarizeHistory(history.records, today, 7)
+  const answers = summary?.rows.at(-1).answers
+  const result = useForecast(profile, today, authorized && !!answers?.six, weatherUpdate)
+  const estimate = result?.estimate
+  const demo = profile.demo
+  const loadingDay = authorized && !trialMode && !summary && !history.error
+  const loadingCards = answers?.six && !result
+  return <section className="daily">
+    {notice && <p className="home-notice" role="status">{t(notice)}</p>}
+    <div className="today-panel" aria-busy={loadingDay}>
+      <time dateTime={today}>{date.format(new Date(today))}</time>
+      <h1>{trialMode ? profile.name : demo ? t('Hola,') + ' ' + profile.name + '!' : t('Com et trobes avui?')}</h1>
+      {answers && !trialMode && <div className="day-values">
+        {answers.six?.fatigue != null && <span>{t('Fatiga')} <b>{answers.six.fatigue}/10</b></span>}
+        {answers.six?.stress != null && <span>{t('Estrès')} <b>{answers.six.stress}/5</b></span>}
+        {answers.six?.fatigue == null && answers.six?.stress == null && <span>{t('Registre d’avui desat.')}</span>}
+      </div>}
+      <a className="primary-link" href={authorized ? '#registre' : '#permisos'}>
+        <Icon name="pen" size={20} />{!authorized ? t('Activa el diari') : answers && !trialMode ? t('Edita el registre') : t('Registre d’avui')}
+      </a>
+    </div>
+    {trialMode ? <a href="#permisos" className="consent-back">{t('Permisos i dades')}</a> :
+      loadingDay || loadingCards ? <p className="reading-status" role="status">{t('Carregant registres…')}</p> :
+      authorized && summary && <div className="daily-grid">
+        {answers && <a className="daily-card outlook" href="#previsio">
+          <h2>{t('Fatiga de demà')}<Icon name="arrow" /></h2>
+          {estimate?.status === 'estimated' ? <>
+            <div className="daily-score"><strong>{number.format(estimate.tomorrow_fatigue)}</strong> / 10</div>
+            <ForecastExplanation compact estimate={estimate} />
+          </> : <p>{result?.error ? t('No s’ha pogut llegir el registre d’avui.') :
+            estimate ? t('Completa les sis dades per veure la previsió.') : t('Carregant registres…')}</p>}
+        </a>}
+        <Week {...summary} />
+      </div>}
+    {history.error && <p role="alert">{t('No s’ha pogut llegir l’historial.')} <button onClick={history.retry}>{t('Torna-ho a provar')}</button></p>}
+  </section>
 }
