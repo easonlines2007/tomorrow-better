@@ -1,5 +1,5 @@
 export const CONSENT_VERSION = 1
-export const CONSENT_PURPOSES = Object.freeze(['diary', 'ledger', 'weather', 'research'])
+export const CONSENT_PURPOSES = Object.freeze(['diary', 'ledger', 'weather', 'research', 'assistant'])
 
 export function latestDecision(profile, purpose) {
   const decisions = profile?.consentDecisions

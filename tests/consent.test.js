@@ -10,7 +10,7 @@ beforeEach(() => {
 
 test('profiles without decisions, outdated terms and unsupported purposes grant no access', () => {
   const legacy = { personId: 'legacy-a', name: 'Perfil A', createdAt: '2026-07-01T12:00:00.000Z', createdDay: '2026-07-01' }
-  for (const purpose of ['diary', 'ledger', 'weather', 'research']) {
+  for (const purpose of ['diary', 'ledger', 'weather', 'research', 'assistant']) {
     assert.equal(latestDecision(legacy, purpose), null)
     assert.equal(isConsentGranted(legacy, purpose), false)
   }
@@ -29,7 +29,7 @@ test('diary-only consent persists, retrying is idempotent and revocation retains
   assert.equal(decision.version, CONSENT_VERSION)
   assert.equal(new Date(decision.decidedAt).toISOString(), decision.decidedAt)
   assert.equal(await hasConsent(personId, 'diary'), true)
-  for (const purpose of ['ledger', 'weather', 'research']) assert.equal(await hasConsent(personId, purpose), false)
+  for (const purpose of ['ledger', 'weather', 'research', 'assistant']) assert.equal(await hasConsent(personId, purpose), false)
   assert.deepEqual(await setConsent(personId, 'diary', true), granted)
 
   await setConsent(personId, 'diary', false)
@@ -44,7 +44,7 @@ test('diary-only consent persists, retrying is idempotent and revocation retains
 
 test('concurrent changes to different purposes are preserved and invalid input rolls back', async () => {
   const { activePersonId: personId } = await createProfile()
-  const purposes = ['diary', 'ledger', 'weather', 'research']
+  const purposes = ['diary', 'ledger', 'weather', 'research', 'assistant']
   await Promise.all(purposes.map(purpose => setConsent(personId, purpose, true)))
   const saved = await setConsent(personId, 'weather', false)
   for (const purpose of purposes) assert.equal(await hasConsent(personId, purpose), purpose !== 'weather')
