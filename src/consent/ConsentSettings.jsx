@@ -7,7 +7,7 @@ const purposes = [
   { key: 'ledger', title: 'Llibre de comptes familiar', description: 'Desar les despeses, els ajuts i les hores de cura de la família en aquest navegador.' },
   { key: 'weather', title: 'Temps de la ciutat', description: 'Consultar el temps de la ciutat que triïs i utilitzar-lo al diari.' },
   { key: 'research', title: 'Ús per a la recerca', description: 'Permetre que les dades sintètiques d’un perfil de demostració s’incloguin en un CSV local per a la recerca.' },
-  { key: 'assistant', title: 'Assistent de veu', description: 'Omplir el registre parlant. El navegador converteix la veu en text amb el seu servei de reconeixement (a Chrome, de Google) i el text s’envia a Claude (Anthropic) per proposar les respostes. Ni l’àudio ni el text es desen. Tu revises les propostes abans de desar.' },
+  { key: 'assistant', title: 'Assistent de veu', description: 'Omplir el registre parlant. El navegador converteix la veu en text amb el seu propi servei de reconeixement (a Chrome, de Google). L’app llegeix aquest text en aquest dispositiu per proposar les respostes; no l’envia enlloc ni el desa. Tu revises les propostes abans de desar.' },
 ]
 
 const formatDecisionTime = new Intl.DateTimeFormat('ca-ES', {

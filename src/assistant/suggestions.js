@@ -1,6 +1,7 @@
 import { normalizeAnswers, SCALES, SYMPTOMS } from '../diary/answers.js'
+import { readCheckInText } from './localReader.js'
 
-// The server answers with labels (server/checkInAssistant.js); the form stores option indices.
+// The reader answers with labels (localReader.js); the form stores option indices.
 const scaleLabels = {
   fatigue: ['0', '1', '2', '3', '4'],
   sleep: ['bad', 'regular', 'good'],
@@ -8,8 +9,7 @@ const scaleLabels = {
   activity: ['low', 'moderate', 'high'],
 }
 
-// Only answers the assistant actually heard are returned; the rest stay as
-// the patient left them.
+// Only answers that were heard are returned; the rest stay as the patient left them.
 export function suggestionFromReading(reading) {
   const answers = {}
   if (Array.isArray(reading?.symptoms)) {
@@ -34,14 +34,7 @@ export function suggestionFromReading(reading) {
   return { answers, evidence }
 }
 
-export async function requestReading(transcript, fetchImpl = fetch) {
-  const response = await fetchImpl('/api/check-in-assistant', {
-    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ transcript }),
-    credentials: 'omit', cache: 'no-store',
-  })
-  if (!response.ok) {
-    const { error } = await response.json().catch(() => ({}))
-    throw new DOMException(error ?? 'server', response.status === 422 ? 'DataError' : 'NetworkError')
-  }
-  return suggestionFromReading(await response.json())
+// Runs entirely on the device: the text is not sent anywhere.
+export function suggestFromText(text) {
+  return suggestionFromReading(readCheckInText(text))
 }

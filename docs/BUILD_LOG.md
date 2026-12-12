@@ -10,13 +10,12 @@
 
 **独立试用**　当前试用版在同一生产预览端口另开[计时入口](http://127.0.0.1:4173/?prova=1)。手机连接、操作和待测项见[试用手册](TRIAL.md)。[可填写的 A4 情境卡和记录表](../output/pdf/prova-de-registre.pdf)仍为空白。
 
-## 补充 · 语音助手 · 2026-12-12 · 界面完成，真实 Claude 调用待测
+## 补充 · 免费语音助手 · 2026-12-12 · 本机完成，真机语音待测
 
-- **目标与验收样例**　患者说一段话，助手预填签到五项，患者确认后再保存。说"Avui estic esgotada, tinc formigueig a les cames, he dormit fatal i no he sortit de casa"应预填 Fatiga／Formigueig、疲劳 4、睡眠 Dolenta、活动 Baixa，压力留空，每项显示依据原话。
-- **实现与隐私**　新授权项 `assistant`（默认关闭）。浏览器语音识别把语音转成文字（Chrome 由 Google 处理），患者可修改文字后再发送。[本机服务](../server/checkInAssistant.js)持有 Anthropic 凭据，用 `claude-opus-5-5` 和结构化输出读出五项，不记录、不保存文字。[前端映射](../src/assistant/suggestions.js)只填听到的项，预填项高亮，患者改动后高亮消失，按"Desa el registre"才写入。这是对"健康记录留在设备上"的一项需授权的例外。
-- **运行**　另开终端执行 `npm run assistant`（需要 `ANTHROPIC_API_KEY` 或 `ant auth login`），再执行 `npm run dev` 或 `npm run preview`，两者都把 `/api` 转发到 8787 端口。
-- **验证**　`npm test` 47 项通过（新增 `tests/checkInAssistant.test.js` 3 项，用替身客户端核对请求参数、拒答和接口错误）。生产预览 375px：开启授权后显示助手；内置浏览器麦克风被拦截，转为文字框；替身服务返回固定结果后四项高亮预填，压力留空。未用真实 Claude 调用验证理解效果。
-- **来源**　代码与测试为 AI 生成的赛前练习代码。
+- **目标与验收样例**　患者说一段话，助手预填签到五项，患者确认后再保存，全程零费用。说"Avui estic esgotada, tinc formigueig a les cames, he dormit fatal i no he sortit de casa"应预填 Fatiga／Formigueig、疲劳 4、睡眠 Dolenta、活动 Baixa，压力留空，每项显示依据原话。
+- **实现与隐私**　新授权项 `assistant`（默认关闭）。浏览器自带语音识别把语音转成文字（Chrome 由 Google 免费处理，Firefox 不支持时改为打字）。[本机规则](../src/assistant/localReader.js)按加泰罗尼亚语和西班牙语常见说法、按分句处理否定，文字不离开设备。[前端映射](../src/assistant/suggestions.js)只填识别到的项，预填项高亮，患者改动后高亮消失，按"Desa el registre"才写入。曾试过 Claude 云端理解（提交 30f6c55），为零费用改为本机规则，已移除服务器和 SDK。
+- **验证**　`npm test` 通过，`tests/localReader.test.js` 用加泰罗尼亚语、西班牙语例句核对各档和否定。生产预览 375px：内置浏览器麦克风被拦截，转为文字框，输入例句后四项高亮预填。
+- **局限与来源**　只认得规则里的说法，换种说法会留空；真实手机语音识别准确度未测。代码与测试为 AI 生成的赛前练习代码。
 
 ## 补充 · 语音备注 · 2026-12-12 · 本机完成，真机麦克风待测
 

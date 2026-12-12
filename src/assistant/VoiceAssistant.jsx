@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { requestReading } from './suggestions.js'
+import { suggestFromText } from './suggestions.js'
 
 const languages = [['ca-ES', 'Català'], ['es-ES', 'Castellano']]
 
@@ -44,7 +44,10 @@ export default function VoiceAssistant({ onSuggest, disabled }) {
     }
     listener.onend = () => {
       recognition.current = null
-      if (mounted.current) setPhase('review')
+      if (!mounted.current) return
+      setPhase('review')
+      // Fill straight away so a tired patient needs no extra tap; the text stays editable.
+      if (finalText.trim()) read(finalText)
     }
     recognition.current = listener
     setTranscript('')
@@ -53,33 +56,21 @@ export default function VoiceAssistant({ onSuggest, disabled }) {
     listener.start()
   }
 
-  async function read() {
-    if (!transcript.trim()) return
-    setPhase('reading')
-    setMessage('')
-    try {
-      const suggestion = await requestReading(transcript)
-      if (!mounted.current) return
-      const count = Object.keys(suggestion.answers).length
-      if (count) onSuggest(suggestion)
-      setMessage(count
-        ? `He proposat ${count} ${count === 1 ? 'resposta' : 'respostes'}. Revisa les marcades i prem «Desa el registre».`
-        : 'No he trobat cap resposta clara. Pots dir-ho d’una altra manera o respondre a mà.')
-      setPhase('review')
-    } catch (cause) {
-      if (!mounted.current) return
-      setMessage(cause?.name === 'DataError'
-        ? 'L’assistent no ha pogut entendre aquest text. Pots respondre a mà.'
-        : 'L’assistent no està disponible ara mateix. Pots respondre a mà.')
-      setPhase('review')
-    }
+  function read(text = transcript) {
+    if (!text.trim()) return
+    const suggestion = suggestFromText(text)
+    const count = Object.keys(suggestion.answers).length
+    if (count) onSuggest(suggestion)
+    setMessage(count
+      ? `He proposat ${count} ${count === 1 ? 'resposta' : 'respostes'}. Revisa les marcades i prem «Desa el registre».`
+      : 'No he trobat cap resposta clara. Prova amb frases curtes com «estic molt cansada» o respon a mà.')
   }
 
-  const busy = disabled || phase === 'reading'
+  const busy = disabled
   return (
     <section className="voice-notes voice-assistant" aria-labelledby="assistant-title">
       <h2 id="assistant-title">Assistent de veu</h2>
-      <p>Explica com et trobes avui: símptomes, cansament, com has dormit, l’estrès i l’activitat. Proposaré les respostes i tu les revises.</p>
+      <p>Explica com et trobes avui: símptomes, cansament, com has dormit, l’estrès i l’activitat. Proposaré les respostes i tu les revises. El text es llegeix en aquest dispositiu.</p>
       {Recognition && <div className="assistant-language">
         <label htmlFor="assistant-language">Idioma</label>
         <select id="assistant-language" value={language} disabled={phase === 'listening' || busy}
@@ -96,13 +87,13 @@ export default function VoiceAssistant({ onSuggest, disabled }) {
             {transcript ? 'Torna a parlar' : 'Parla i omple el registre'}
           </button>}
       {phase === 'listening' && <p aria-live="polite" className="assistant-transcript">{transcript || 'T’escolto…'}</p>}
-      {(phase === 'review' || phase === 'reading') && <>
+      {phase === 'review' && <>
         <label htmlFor="assistant-text" className="assistant-text-label">El que has dit (pots corregir-ho)</label>
         <textarea id="assistant-text" value={transcript} maxLength={2000} rows={3} disabled={busy}
           onChange={event => setTranscript(event.target.value)} />
         <button type="button" className="diary-action" aria-disabled={busy || !transcript.trim()}
-          onClick={() => { if (!busy) read() }}>
-          {phase === 'reading' ? 'Llegint…' : 'Proposa les respostes'}
+          onClick={() => { if (!busy) read(transcript) }}>
+          Proposa les respostes
         </button>
       </>}
       <p role="status" className="diary-status">{message}</p>
