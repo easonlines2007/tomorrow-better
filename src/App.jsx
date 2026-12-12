@@ -13,6 +13,8 @@ import Ledger from './ledger/Ledger.jsx'
 import Clinic from './sharing/Clinic.jsx'
 import Research from './sharing/Research.jsx'
 import { TrialCard, TrialResult, useCheckInTrial } from './demo/CheckInTrial.jsx'
+import VoiceControl from './voice/VoiceControl.jsx'
+import { voiceControlEnabled } from './voice/config.js'
 
 const pageTitles = { permisos: 'Permisos i dades', registre: 'Registre d’avui', historial: 'Historial',
   previsio: 'Previsió de fatiga', comptes: 'Llibre de comptes', visita: 'Resum per a la visita',
@@ -93,6 +95,8 @@ export default function App() {
         <span className="demo-label">{trial ? 'Prova sintètica' : 'Demo sintètica'}</span>
       </div>
     </header>
-    <main>{!page && feedback}{content}</main>
+    <main className={active && voiceControlEnabled() ? 'with-voice-control' : undefined}>{!page && feedback}{content}</main>
+    {active && !trial?.intro && voiceControlEnabled() &&
+      <VoiceControl page={page} allowed={!profiles.error && isConsentGranted(active, 'assistant')} />}
   </>
 }

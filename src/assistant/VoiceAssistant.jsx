@@ -4,6 +4,7 @@ import { assembleTranscript, listenOnce, speak } from './speech.js'
 import { answerSuggestion, INTERVIEW_FIELDS, parseAnswer, questionsFor } from './interview.js'
 import { forgetPhrasebook, loadPhrasebook } from './phrasebookStore.js'
 import { askModel, deleteModel, loadModel, modelDownloaded, modelForDevice } from './localModel.js'
+import { setVoiceLanguage, useVoiceAction, useVoiceLanguage } from '../voice/voiceActions.js'
 
 const languages = [['ca-ES', 'Català'], ['es-ES', 'Castellano'], ['en-GB', 'English'], ['zh-CN', '中文']]
 
@@ -18,7 +19,9 @@ const answersText = count => `${count} ${count === 1 ? 'resposta' : 'respostes'}
 export default function VoiceAssistant({ personId, onSuggest, disabled, bookVersion }) {
   const Recognition = recognitionClass()
   const [phase, setPhase] = useState(Recognition ? 'idle' : 'review')
-  const [language, setLanguage] = useState('ca-ES')
+  // Shared with the whole-app voice control.
+  const language = useVoiceLanguage()
+  const setLanguage = setVoiceLanguage
   const [transcript, setTranscript] = useState('')
   const [message, setMessage] = useState(Recognition ? '' : 'Aquest navegador no reconeix la veu. Pots escriure com et trobes.')
   const [book, setBook] = useState(null)
@@ -207,6 +210,8 @@ export default function VoiceAssistant({ personId, onSuggest, disabled, bookVers
   }
 
   const busy = disabled || phase === 'thinking'
+  // "Start the check-in" said to the whole-app voice control.
+  useVoiceAction('interview', startInterview, Boolean(Recognition) && !busy && (phase === 'idle' || phase === 'review'))
   const learnt = book?.entries.length ?? 0
   return (
     <section className="voice-notes voice-assistant" aria-labelledby="assistant-title">
