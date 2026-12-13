@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { listenOnce, speak } from '../assistant/speech.js'
 import { language, matchCommand, PAGES, repliesFor, speakableText } from './commands.js'
-import { requestAction, setVoiceLanguage, useVoiceLanguage } from './voiceActions.js'
+import { requestAction, setVoiceLanguage, useVoiceLanguage, waitForTask } from './voiceActions.js'
 import './voiceControl.css'
 
 const languages = [['ca-ES', 'Català'], ['es-ES', 'Castellano'], ['en-GB', 'English'], ['zh-CN', '中文']]
@@ -33,8 +33,9 @@ function readableText(root) {
   return speakableText(pieces)
 }
 
-// A microphone button on every page: one tap, one short command.
-export default function VoiceControl({ page, allowed }) {
+// A microphone button on every page: one tap starts listening for commands
+// until the patient says "end".
+export default function VoiceControl({ allowed }) {
   const Recognition = recognitionClass()
   const lang = useVoiceLanguage()
   const [phase, setPhase] = useState('idle')
@@ -44,9 +45,15 @@ export default function VoiceControl({ page, allowed }) {
   const session = useRef(null)
   const mounted = useRef(true)
 
-  useEffect(() => () => {
-    mounted.current = false
-    stopAll()
+  useEffect(() => {
+    // Leaving the app (another app, screen off) ends the listening.
+    const onHidden = () => { if (document.hidden) stopAll() }
+    document.addEventListener('visibilitychange', onHidden)
+    return () => {
+      document.removeEventListener('visibilitychange', onHidden)
+      mounted.current = false
+      stopAll()
+    }
   }, [])
 
   // The panel closes by itself a while after the last reply, so it does not cover the page.
@@ -76,11 +83,18 @@ export default function VoiceControl({ page, allowed }) {
     await speak(text, speechLanguage)
   }
 
+  // The loop outlives renders, so it reads the page and the consent live.
+  const currentPage = () => window.location.hash.slice(1)
+  const allowedNow = useRef(allowed)
+  allowedNow.current = allowed
+
   function goTo(pageId) {
     const hash = PAGES[pageId].hash
-    if ((page || '') !== hash) window.location.hash = hash
+    if (currentPage() !== hash) window.location.hash = hash
   }
 
+  // Keeps listening after every command until the patient says "end" (or
+  // taps the button, or leaves the page). Silence just starts another round.
   async function run() {
     const current = { stopped: false, recognition: null }
     session.current = current
@@ -88,16 +102,34 @@ export default function VoiceControl({ page, allowed }) {
     setOpen(true)
     setHeard('')
     setReply('')
+    let quickFailures = 0
     try {
       if (!Recognition) return await say(replies.unsupported, current)
       if (!allowed) return await say(replies.noConsent, current)
-      setPhase('listening')
-      const text = await listenOnce(Recognition, lang, current, value => { if (mounted.current) setHeard(value) },
-        { isComplete: value => matchCommand(value) !== null, maxMs: 8000 })
-      if (current.stopped) return
-      const command = matchCommand(text)
-      if (!command) return await say(text.trim() ? replies.unknown : replies.unheard, current)
-      await perform(command, current, replies)
+      while (!current.stopped) {
+        if (!allowedNow.current) return await say(replies.noConsent, current)
+        setPhase('listening')
+        setHeard('')
+        const started = performance.now()
+        const text = await listenOnce(Recognition, lang, current, value => { if (mounted.current) setHeard(value) },
+          { isComplete: value => matchCommand(value) !== null, maxMs: 8000 })
+        if (current.stopped) return
+        if (!text.trim()) {
+          // A recogniser that ends at once again and again is failing (no network, for instance).
+          quickFailures = performance.now() - started < 1000 ? quickFailures + 1 : 0
+          if (quickFailures >= 5) return await say(replies.broken, current)
+          await pause(quickFailures ? 1000 : 150)
+          continue
+        }
+        quickFailures = 0
+        const command = matchCommand(text)
+        if (!command) {
+          await say(replies.unknown, current)
+          continue
+        }
+        if (command.action === 'end') return await say(replies.end, current)
+        await perform(command, current, replies)
+      }
     } catch (cause) {
       if (!current.stopped && mounted.current) {
         setReply(cause?.name === 'NotAllowedError' ? 'Cal permetre el micròfon al navegador.' : replies.unknown)
@@ -112,7 +144,7 @@ export default function VoiceControl({ page, allowed }) {
     const name = command.page && PAGES[command.page].names[language(lang)]
     switch (command.action) {
       case 'go':
-        if ((page || '') === PAGES[command.page].hash) return say(replies.here(name), current)
+        if (currentPage() === PAGES[command.page].hash) return say(replies.here(name), current)
         goTo(command.page)
         return say(replies.go(name), current)
       case 'back':
@@ -152,8 +184,14 @@ export default function VoiceControl({ page, allowed }) {
         goTo('registre')
         // Speak first, so the question or the recording does not pick up the reply.
         await say(command.action === 'interview' ? replies.interview : replies.note, current)
-        if (!current.stopped) requestAction(command.action === 'interview' ? 'interview' : 'voice-note')
-        return undefined
+        if (current.stopped) return undefined
+        {
+          const task = command.action === 'interview' ? 'interview' : 'voice-note'
+          requestAction(task)
+          // The task has the microphone now; listening resumes when it ends.
+          if (mounted.current) setPhase('waiting')
+          return waitForTask(task, () => current.stopped)
+        }
       default:
         return say(replies.unknown, current)
     }
@@ -172,9 +210,10 @@ export default function VoiceControl({ page, allowed }) {
           <button type="button" className="voice-control-close" aria-label="Tanca"
             onClick={() => { stopAll(); setOpen(false) }}>×</button>
         </div>
-        {phase === 'listening' && <p className="voice-control-heard">{heard ? `«${heard}»` : '…'}</p>}
-        {phase !== 'listening' && heard && <p className="voice-control-heard">«{heard}»</p>}
-        {reply && <p lang={lang}>{reply}</p>}
+        {heard && <p className="voice-control-heard">«{heard}»</p>}
+        {phase === 'listening' && !heard
+          ? <p lang={lang} className="voice-control-listening">{repliesFor(lang).listening}</p>
+          : reply && <p lang={lang}>{reply}</p>}
       </div>}
       <button type="button" className={`voice-control-button${busy ? ' active' : ''}`}
         aria-label={busy ? `${label}: atura` : label} aria-pressed={busy}

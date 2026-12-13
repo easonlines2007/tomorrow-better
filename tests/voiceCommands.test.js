@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { language, matchCommand, PAGES, repliesFor, speakableText } from '../src/voice/commands.js'
 import { voiceControlEnabled } from '../src/voice/config.js'
+import { markTaskBusy, waitForTask } from '../src/voice/voiceActions.js'
 
 test('the switch: on by default, off for one visit with ?veu=0', () => {
   assert.equal(voiceControlEnabled(''), true)
@@ -52,6 +53,37 @@ test('actions win over pages', () => {
   assert.deepEqual(matchCommand('往上'), act('scroll-up'))
 })
 
+test('"end" ends the listening; "stop" only silences', () => {
+  for (const phrase of ['结束', '退出', '不用了', 'Acaba', 'Surt', 'Termina', 'end', 'exit', 'stop listening', "That's all"]) {
+    assert.deepEqual(matchCommand(phrase), act('end'), phrase)
+  }
+  assert.deepEqual(matchCommand('停'), act('stop'))
+  assert.deepEqual(matchCommand('stop'), act('stop'))
+  assert.deepEqual(matchCommand('Atura'), act('stop'))
+  assert.deepEqual(matchCommand('weekend'), null)
+})
+
+test('the voice control waits for a task it started, then resumes', async () => {
+  let stopped = false
+  const started = Date.now()
+  // A task that never starts: give up after the start window.
+  await waitForTask('never', () => stopped, { startMs: 60, stepMs: 10 })
+  assert.ok(Date.now() - started < 300)
+
+  // A task that starts, runs a while and ends.
+  setTimeout(() => markTaskBusy('interview', true), 20)
+  setTimeout(() => markTaskBusy('interview', false), 120)
+  const begin = Date.now()
+  await waitForTask('interview', () => stopped, { startMs: 1000, stepMs: 10 })
+  assert.ok(Date.now() - begin >= 100)
+
+  // Tapping the button while waiting stops the wait.
+  markTaskBusy('voice-note', true)
+  setTimeout(() => { stopped = true }, 30)
+  await waitForTask('voice-note', () => stopped, { startMs: 1000, stepMs: 10 })
+  markTaskBusy('voice-note', false)
+})
+
 test('nothing risky and nothing unknown', () => {
   assert.equal(matchCommand(''), null)
   assert.equal(matchCommand('hmm'), null)
@@ -62,7 +94,7 @@ test('nothing risky and nothing unknown', () => {
 test('every language has every reply and page name', () => {
   for (const code of ['ca-ES', 'es-ES', 'en-GB', 'zh-CN']) {
     const replies = repliesFor(code)
-    for (const key of ['go', 'here', 'back', 'read', 'nothing', 'interview', 'note', 'stop', 'unknown', 'unheard', 'unsupported', 'noConsent', 'noAssistant', 'help']) {
+    for (const key of ['go', 'here', 'back', 'read', 'nothing', 'interview', 'note', 'stop', 'unknown', 'unheard', 'unsupported', 'end', 'listening', 'broken', 'noConsent', 'noAssistant', 'help']) {
       assert.ok(replies[key], `${code} ${key}`)
     }
     for (const page of Object.values(PAGES)) assert.ok(page.names[language(code)])

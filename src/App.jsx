@@ -97,6 +97,6 @@ export default function App() {
     </header>
     <main className={active && voiceControlEnabled() ? 'with-voice-control' : undefined}>{!page && feedback}{content}</main>
     {active && !trial?.intro && voiceControlEnabled() &&
-      <VoiceControl page={page} allowed={!profiles.error && isConsentGranted(active, 'assistant')} />}
+      <VoiceControl allowed={!profiles.error && isConsentGranted(active, 'assistant')} />}
   </>
 }

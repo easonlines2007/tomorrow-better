@@ -30,6 +30,34 @@ export function useVoiceAction(name, handler, enabled = true) {
   }, [name, enabled])
 }
 
+// Tasks that use the microphone themselves (the spoken questions, a voice
+// note) say while they run, so the continuous voice control waits for them
+// instead of listening over them.
+const busyTasks = new Set()
+
+export function markTaskBusy(name, busy) {
+  if (busy) busyTasks.add(name)
+  else busyTasks.delete(name)
+}
+
+export function useTaskBusy(name, busy) {
+  useEffect(() => {
+    if (!busy) return
+    markTaskBusy(name, true)
+    return () => markTaskBusy(name, false)
+  }, [name, busy])
+}
+
+// Waits for a requested task to start (up to `startMs`) and then to end.
+export async function waitForTask(name, isStopped, { startMs = 15000, stepMs = 200 } = {}) {
+  const pause = () => new Promise(resolve => setTimeout(resolve, stepMs))
+  for (let waited = 0; !busyTasks.has(name) && waited < startMs; waited += stepMs) {
+    if (isStopped()) return
+    await pause()
+  }
+  while (busyTasks.has(name) && !isStopped()) await pause()
+}
+
 // One speech language for the whole app, remembered on this device.
 const LANGUAGE_KEY = 'dema-voice-language'
 const LANGUAGES = ['ca-ES', 'es-ES', 'en-GB', 'zh-CN']

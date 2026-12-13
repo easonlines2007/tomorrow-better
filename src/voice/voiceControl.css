@@ -46,3 +46,4 @@ main.with-voice-control { padding-bottom: 104px; }
 .voice-control-top select { font: inherit; font-size: .9rem; padding: 4px 6px; border-radius: 8px; border: 1px solid var(--line); background: #fff; }
 .voice-control-close { border: 0; background: none; font-size: 1.6rem; line-height: 1; color: var(--ink); cursor: pointer; padding: 0 4px; }
 .voice-control-heard { color: #5b6b5f; font-style: italic; }
+.voice-control-listening { color: #b5482f; font-weight: 600; }
