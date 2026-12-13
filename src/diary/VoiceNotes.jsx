@@ -1,6 +1,7 @@
 import { t, localized } from '../language.js'
 import { useEffect, useRef, useState } from 'react'
 import { deleteVoiceNote, listVoiceNotes, MAX_VOICE_NOTE_MS, saveVoiceNote } from './voiceNotes.js'
+import { useTaskBusy, useVoiceAction } from '../voice/voiceActions.js'
 
 const timeFormat = localized(Intl.DateTimeFormat, { timeZone: 'Europe/Madrid', timeStyle: 'short' })
 const preferredTypes = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus']
@@ -137,6 +138,10 @@ export default function VoiceNotes({ profile, day, onRecording, playback = false
     const recorder = recording.current?.recorder
     if (recorder?.state === 'recording') recorder.stop()
   }
+
+  // "Record a note" said to the whole-app voice control, which waits while it records.
+  useVoiceAction('voice-note', start, supported && !playback && phase === 'idle')
+  useTaskBusy('voice-note', !playback && phase !== 'idle')
 
   async function remove(note) {
     if (!window.confirm(t('Vols esborrar aquesta nota de veu? No es pot recuperar.'))) return

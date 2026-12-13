@@ -5,6 +5,7 @@ import { assembleTranscript, listenOnce, speak } from './speech.js'
 import { suggestFromText, suggestionFromReading, answerSuggestion, INTERVIEW_FIELDS, parseAnswer, questionsFor } from './current.js'
 import { forgetPhrasebook, loadPhrasebook } from './phrasebookStore.js'
 import { askModel, deleteModel, loadModel, modelDownloaded, modelForDevice } from './localModel.js'
+import { useTaskBusy, useVoiceAction } from '../voice/voiceActions.js'
 
 const languages = [['ca-ES', 'Català'], ['es-ES', 'Castellano'], ['en-GB', 'English'], ['zh-CN', '中文']]
 
@@ -226,6 +227,9 @@ export default function VoiceAssistant({ personId, onSuggest, onForget }) {
   }
 
   const busy = phase === 'thinking'
+  // "Start the check-in" said to the whole-app voice control, which waits while the questions run.
+  useVoiceAction('interview', startInterview, Boolean(Recognition) && (phase === 'idle' || phase === 'review'))
+  useTaskBusy('interview', phase === 'interview')
   const learnt = book?.entries.length ?? 0
   return (
     <section className="voice-notes voice-assistant" aria-labelledby="assistant-title">

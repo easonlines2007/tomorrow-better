@@ -5,6 +5,7 @@ import VoiceNotes from '../diary/VoiceNotes.jsx'
 import VoiceAssistant from './VoiceAssistant.jsx'
 import { inputKey, lessonAnswers } from './current.js'
 import { learnFromCheckIn } from './phrasebookStore.js'
+import { usePendingAction } from '../voice/voiceActions.js'
 import './voice.css'
 
 export function useVoiceDraft(profile, answers, setAnswers) {
@@ -87,6 +88,10 @@ export function Hint({ quote }) {
 
 export default function DiaryVoice({ voice, profile, day, consent, onRecording }) {
   const { allowed, panel, setPanel, suggest, forget } = voice
+  // "Start the check-in" / "record a note" said to the whole-app voice control
+  // open the right panel; its component then starts the task.
+  usePendingAction('interview', () => setPanel('assistant'), allowed)
+  usePendingAction('voice-note', () => setPanel('notes'))
   return <div className="voice-tools">
     <div className="voice-options">
       {['assistant', 'notes'].map(key => <button key={key} type="button" aria-expanded={panel === key}

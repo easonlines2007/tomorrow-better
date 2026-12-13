@@ -20,6 +20,8 @@ import Ledger from './ledger/Ledger.jsx'
 import Clinic from './sharing/Clinic.jsx'
 import Research from './sharing/Research.jsx'
 import { TrialCard, TrialResult, useCheckInTrial } from './demo/CheckInTrial.jsx'
+import VoiceControl from './voice/VoiceControl.jsx'
+import { voiceControlEnabled } from './voice/config.js'
 
 const pageTitles = { mes: 'Més', inici: 'Comença de zero', permisos: 'Permisos i dades', registre: 'Registre d’avui', historial: 'Historial',
   previsio: 'Previsió de fatiga', comptes: 'Llibre de comptes', visita: 'Resum per a la visita',
@@ -133,6 +135,7 @@ export default function App() {
     </>
   }
   const showTabs = active && !choosing && !opening && !trialMode
+  const showVoice = showTabs && voiceControlEnabled()
   return <>
     {!trialMode && <Intro />}
     <header className="masthead">
@@ -143,9 +146,10 @@ export default function App() {
 
       </div>
     </header>
-    <main ref={main} onClick={revealPanel} className={[assisted && 'large-controls', choosing && 'first-visit', showTabs && 'notebook'].filter(Boolean).join(' ')}>
+    <main ref={main} onClick={revealPanel} className={[assisted && 'large-controls', choosing && 'first-visit', showTabs && 'notebook', showVoice && 'with-voice-control'].filter(Boolean).join(' ')}>
       {!page && feedback}{content}
     </main>
     {showTabs && <Tabs page={page} assisted={assisted} />}
+    {showVoice && <VoiceControl key={lang} allowed={!profiles.error && isConsentGranted(active, 'assistant')} />}
   </>
 }
